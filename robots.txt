@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /_setup/
 
-Sitemap: https://rnrbigbikerentals.com/sitemap.xml
+Sitemap: https://rnrbigbikesrental.com/sitemap.xml
