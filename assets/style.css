@@ -419,6 +419,14 @@
 /* gallery / testimonials placeholders */
 .gallery-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .gallery-grid .g{aspect-ratio:1/1;border:1px dashed var(--steel);border-radius:10px;background:linear-gradient(135deg,#202228,#15161a);display:grid;place-items:center;color:var(--smoke);font-family:var(--cond);font-size:.7rem;text-transform:uppercase;letter-spacing:.1em}
+.gallery-grid .g.has-img{border-style:solid;border-color:var(--line);overflow:hidden;padding:0}
+.gallery-grid .g.has-img img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.gallery-grid .g.has-img:hover img{transform:scale(1.05)}
+/* customer video clips */
+.clip-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.clip-grid video{width:100%;aspect-ratio:9/16;object-fit:cover;background:#000;border:1px solid var(--line);border-radius:12px;display:block}
+@media(max-width:760px){.clip-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:460px){.clip-grid{grid-template-columns:1fr}}
 .tmoni-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .tmoni{border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--panel)}
 .tmoni .stars{color:var(--amber);letter-spacing:2px;margin-bottom:8px}
