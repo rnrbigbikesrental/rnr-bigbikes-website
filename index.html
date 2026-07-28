@@ -714,7 +714,7 @@
     var g=document.getElementById('homeFleet'); if(!g||typeof BIKES==='undefined')return;
     g.innerHTML=BIKES.slice(0,6).map(function(b){
       return '<a class="bike-card" href="bike-'+b.id+'.html" style="text-decoration:none">'+
-        '<div class="ph-img"><span class="badge-cc">'+b.ccLabel+'</span>'+(b.photo?'<img src="'+b.photo+'" alt="'+b.name+'" style="width:100%;height:100%;object-fit:cover">':'PHOTO COMING SOON')+'</div>'+
+        '<div class="ph-img"><span class="badge-cc">'+b.ccLabel+'</span>'+(b.photo?'<img src="'+b.photo+'" alt="'+b.name+'" style="width:100%;height:100%;object-fit:cover">':'')+'</div>'+
         '<div class="b"><div class="brand-eyebrow">'+b.brand+' &middot; '+b.type+'</div>'+
         '<h3>'+b.name+'</h3><div class="meta">'+((b.rates&&b.rates.length)?('From &#8369;'+b.rates[0].price+' /day'):'<span style=\"color:var(--amber)\">Price on inquiry</span>')+'</div></div></a>';
     }).join('');
@@ -977,5 +977,6 @@ document.addEventListener('click',function(e){
   }
 },false);
 </script>
+<script src="assets/site.js"></script>
 </body>
 </html>
