@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Our Fleet | RNR BIGBIKES RENTAL — 400cc to 1,300cc Bigbikes</title>
+<meta name="description" content="Browse the RNR BIGBIKES RENTAL fleet — Kawasaki, Honda, BMW, Suzuki, Yamaha, Benelli, Bristol & CFMoto. Filter by brand, engine size and type. 400cc to 1,300cc available in Quezon City.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="index.html" style="text-decoration:none">
+        <img class="logo-slot" src="assets/logo.jpg" alt="RnR Big Bikes Rental logo">
+        <div><b>RNR BIGBIKES</b><span>Rental &middot; Philippines</span></div>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="index.html">Home</a>
+        <a href="fleet.html">Fleet</a>
+        <a href="index.html#destinations">Destinations</a>
+        <a href="index.html#pricing">Pricing</a>
+        <a href="policies.html">Policies</a>
+        <a href="index.html#contact">Contact</a>
+      </div>
+      <div class="nav-cta">
+        <a href="tel:09064328085" class="btn">Book Now</a>
+        <button class="menu-btn" id="menuBtn" aria-label="Menu">&#9776;</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <div class="crumb"><a href="index.html">Home</a> / Fleet</div>
+    <h1>The Fleet</h1>
+    <p>From 400cc starters to 1,300cc hyperbikes — filter by brand, engine class, or riding style to find your machine. Tap any bike for a quick view or its full spec sheet.</p>
+  </div>
+</section>
+
+<section class="block" style="background:var(--ink);padding-top:40px">
+  <div class="wrap">
+    <div class="filter-bar">
+      <div class="filter-row">
+        <span class="flabel">Brand</span>
+        <div id="fBrand" class="filter-row" style="gap:8px"></div>
+      </div>
+      <div class="filter-row">
+        <span class="flabel">Engine</span>
+        <div id="fClass" class="filter-row" style="gap:8px"></div>
+      </div>
+      <div class="filter-row">
+        <span class="flabel">Type</span>
+        <div id="fType" class="filter-row" style="gap:8px"></div>
+      </div>
+    </div>
+    <div id="fleetGrid" class="fleet-grid"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand"><b>RNR BIGBIKES RENTAL</b><br><span>First In Industry &middot; #1 Trusted &middot; Quezon City</span></div>
+      <div class="copyright">
+        <a href="policies.html" style="color:var(--rev)">Rental Policies</a> &middot; <a href="privacy.html" style="color:var(--rev)">Privacy</a><br>
+        &copy; <span id="yr"></span> RNR BIGBIKES RENTAL. All rights reserved.
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Quick View modal -->
+<div class="modal" id="qv">
+  <div class="modal-bg" data-close></div>
+  <div class="modal-card">
+    <button class="mclose" data-close>&times;</button>
+    <div class="modal-img" id="qvImg">PHOTO COMING SOON</div>
+    <div class="modal-body">
+      <div class="brand-eyebrow" id="qvBrand"></div>
+      <h3 id="qvName"></h3>
+      <p style="color:var(--smoke)" id="qvBlurb"></p>
+      <div class="spec-grid" id="qvSpecs"></div>
+      <div class="modal-actions">
+        <a class="btn" id="qvMore">View Full Details</a>
+        <a class="btn fb" href="https://www.facebook.com/BestBigbikeRental" target="_blank" rel="noopener">Message to Book</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="fab">
+  <a class="call" href="tel:09064328085" title="Call">&#9742;</a>
+  <a class="msgr" href="https://m.me/BestBigbikeRental" target="_blank" rel="noopener" title="Messenger">&#128172;</a>
+</div>
+
+<script src="assets/bikes.js"></script>
+<script>
+  document.getElementById('yr').textContent=new Date().getFullYear();
+  var mb=document.getElementById('menuBtn'),nl=document.getElementById('navLinks');
+  mb.addEventListener('click',function(){nl.classList.toggle('open')});
+
+  var state={Brand:"All",klass:"All",Type:"All"};
+  function uniq(k){return ["All"].concat([...new Set(BIKES.map(b=>b[k]))]);}
+  function chips(containerId,values,stateKey){
+    var c=document.getElementById(containerId);
+    values.forEach(function(v){
+      var btn=document.createElement('button');
+      btn.className='chip-btn'+(state[stateKey]===v?' active':'');
+      btn.textContent=v;
+      btn.onclick=function(){
+        state[stateKey]=v;
+        [...c.children].forEach(x=>x.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      };
+      c.appendChild(btn);
+    });
+  }
+  function card(b){
+    var rate = (b.rates&&b.rates.length) ? ('From &#8369;'+b.rates[0].price+' <span style=\"color:var(--smoke);font-size:.8em\">/day</span>') : '<span style=\"color:var(--amber)\">Price on inquiry</span>';
+    return '<div class="bike-card">'+
+      '<div class="ph-img"><span class="badge-cc">'+b.ccLabel+'</span>'+(b.photo?'<img src="'+b.photo+'" style="width:100%;height:100%;object-fit:cover">':'PHOTO COMING SOON')+'</div>'+
+      '<div class="b">'+
+        '<div class="brand-eyebrow">'+b.brand+' &middot; '+b.type+'</div>'+
+        '<h3>'+b.name+'</h3>'+
+        '<div class="meta">'+rate+'</div>'+
+        '<div class="row">'+
+          '<button class="btn outline sm" onclick="quick(\''+b.id+'\')">Quick View</button>'+
+          '<a class="btn sm" href="bike-'+b.id+'.html">Details</a>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }
+  function render(){
+    var list=BIKES.filter(b=>
+      (state.Brand==="All"||b.brand===state.Brand)&&
+      (state.klass==="All"||b.klass===state.klass)&&
+      (state.Type==="All"||b.type===state.Type));
+    var g=document.getElementById('fleetGrid');
+    g.innerHTML = list.length ? list.map(card).join('') : '<div class="empty-note">No bikes match those filters — try widening your selection.</div>';
+  }
+  chips('fBrand',uniq('brand'),'Brand');
+  chips('fClass',uniq('klass'),'klass');
+  chips('fType',uniq('type'),'Type');
+  render();
+
+  // quick view
+  var qv=document.getElementById('qv');
+  function quick(id){
+    var b=BIKES.find(x=>x.id===id); if(!b)return;
+    document.getElementById('qvBrand').textContent=b.brand+' · '+b.type+' · '+b.ccLabel;
+    document.getElementById('qvName').textContent=b.name;
+    document.getElementById('qvBlurb').textContent=b.blurb;
+    document.getElementById('qvImg').innerHTML = b.photo?'<img src="'+b.photo+'" style="width:100%;height:100%;object-fit:cover">':'PHOTO COMING SOON';
+    var specs=[['Engine',b.engine],['Displacement',b.displacement],['Power',b.power],['Torque',b.torque],['Transmission',b.transmission],['Seat height',b.seat]];
+    document.getElementById('qvSpecs').innerHTML=specs.map(s=>'<div class="s"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div></div>').join('');
+    document.getElementById('qvMore').href='bike-'+b.id+'.html';
+    qv.classList.add('open');
+  }
+  window.quick=quick;
+  qv.querySelectorAll('[data-close]').forEach(el=>el.onclick=()=>qv.classList.remove('open'));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')qv.classList.remove('open')});
+</script>
+<script>
+/* same-page anchor links -> smooth scroll (prevents preview 'external link' prompt) */
+document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[href^="#"]');
+  if(!a)return;
+  var id=a.getAttribute('href');
+  if(id&&id.length>1){
+    var el=document.querySelector(id);
+    if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth',block:'start'});}
+  }
+},false);
+</script>
+</body>
+</html>

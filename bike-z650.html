@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bike Details | RNR BIGBIKES RENTAL</title>
+<meta name="description" content="Full specs and rental rates for RNR BIGBIKES RENTAL units — 400cc to 1,340cc in Quezon City, Philippines.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="index.html" style="text-decoration:none">
+        <img class="logo-slot" src="assets/logo.jpg" alt="RnR Big Bikes Rental logo">
+        <div><b>RNR BIGBIKES</b><span>Rental &middot; Philippines</span></div>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="index.html">Home</a>
+        <a href="fleet.html">Fleet</a>
+        <a href="index.html#destinations">Destinations</a>
+        <a href="index.html#pricing">Pricing</a>
+        <a href="policies.html">Policies</a>
+        <a href="index.html#contact">Contact</a>
+      </div>
+      <div class="nav-cta">
+        <a href="tel:09064328085" class="btn">Book Now</a>
+        <button class="menu-btn" id="menuBtn" aria-label="Menu">&#9776;</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<section class="block" style="background:var(--ink);padding-top:110px">
+  <div class="wrap">
+    <div class="crumb"><a href="index.html">Home</a> / <a href="fleet.html">Fleet</a> / <span id="crumbName">Bike</span></div>
+    <div class="product-top">
+      <div>
+        <div class="gallery-main" id="galMain">PHOTO COMING SOON<br><small style="opacity:.7">Your unit photo drops in here</small></div>
+        <div class="gallery-strip">
+          <div class="t"></div><div class="t"></div><div class="t"></div><div class="t"></div>
+        </div>
+      </div>
+      <div class="product-info">
+        <div class="brand-eyebrow" id="pBrand"></div>
+        <h1 id="pName"></h1>
+        <div class="tag-row" id="pTags"></div>
+        <p class="desc" id="pBlurb"></p>
+        <div class="rate-box">
+          <div class="from">Daily Rate</div>
+          <div id="pRate"></div>
+          <div style="font-family:var(--cond);color:var(--smoke);font-size:.85rem;margin-top:8px">Reservation: ₱1,000/day per bike to secure your slot — deductible from your total. Excess km/hour charges apply beyond your allowance.</div>
+        </div>
+        <div class="product-actions">
+          <a class="btn" href="tel:09064328085">Call To Reserve</a>
+          <a class="btn fb" href="https://www.facebook.com/BestBigbikeRental?mibextid=ZbWKwL" target="_blank" rel="noopener">Message to Book</a>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:50px">
+      <span class="tag">Full Specifications</span>
+      <h2 class="section-title" style="font-size:clamp(1.8rem,4vw,2.6rem);margin-bottom:14px">Spec Sheet</h2>
+      <table class="spec-table" id="specTable"></table>
+      <p style="color:var(--smoke);font-size:.82rem;margin-top:10px">Specifications are typical published figures and may vary by model year and trim. Final unit details confirmed at pick-up.</p>
+    </div>
+
+    <div style="margin-top:50px">
+      <span class="tag">Keep Exploring</span>
+      <h2 class="section-title" style="font-size:clamp(1.8rem,4vw,2.6rem);margin-bottom:20px">Related Bikes</h2>
+      <div class="fleet-grid" id="related"></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand"><b>RNR BIGBIKES RENTAL</b><br><span>First In Industry &middot; #1 Trusted &middot; Quezon City</span></div>
+      <div class="copyright">
+        <a href="fleet.html" style="color:var(--rev)">Fleet</a> &middot; <a href="policies.html" style="color:var(--rev)">Policies</a> &middot; <a href="privacy.html" style="color:var(--rev)">Privacy</a><br>
+        &copy; <span id="yr"></span> RNR BIGBIKES RENTAL. All rights reserved.
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div class="fab">
+  <a class="call" href="tel:09064328085" title="Call">&#9742;</a>
+  <a class="msgr" href="https://m.me/BestBigbikeRental" target="_blank" rel="noopener" title="Messenger">&#128172;</a>
+</div>
+
+<script src="assets/bikes.js"></script>
+<script>
+  document.getElementById('yr').textContent=new Date().getFullYear();
+  var mb=document.getElementById('menuBtn'),nl=document.getElementById('navLinks');
+  mb.addEventListener('click',function(){nl.classList.toggle('open')});
+
+  var b=BIKES.find(function(x){return x.id==="z650";})||BIKES[0];
+  document.title=b.name+' | RNR BIGBIKES RENTAL';
+  document.getElementById('crumbName').textContent=b.name;
+  document.getElementById('pBrand').textContent=b.brand;
+  document.getElementById('pName').textContent=b.name;
+  document.getElementById('pBlurb').textContent=b.blurb;
+  document.getElementById('pTags').innerHTML=[b.ccLabel,b.type,b.klass].map(function(t){return '<span class="pill-tag">'+t+'</span>';}).join('');
+
+  function rateHTML(bike){
+    if(bike.rates&&bike.rates.length){
+      return bike.rates.map(function(r){
+        return '<div class="rate-tier"><span class="rt-km">'+r.label+'</span><span class="rt-price">&#8369;'+r.price+'<em>/day</em></span></div>';
+      }).join('');
+    }
+    return '<div class="rate-inquire">Price on inquiry — message us</div>';
+  }
+  document.getElementById('pRate').innerHTML=rateHTML(b);
+
+  if(b.photo){document.getElementById('galMain').innerHTML='<img src="'+b.photo+'" style="width:100%;height:100%;object-fit:cover;border-radius:12px">';}
+
+  var rows=[['Brand',b.brand],['Model',b.name],['Engine',b.engine],['Displacement',b.displacement],
+    ['Maximum power',b.power],['Maximum torque',b.torque],['Transmission',b.transmission],
+    ['Seat height',b.seat],['Kerb weight',b.weight],['Fuel capacity',b.fuel],['Category',b.type]];
+  document.getElementById('specTable').innerHTML=rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';}).join('');
+
+  var rel=BIKES.filter(function(x){return x.id!==b.id&&(x.brand===b.brand||x.klass===b.klass);}).slice(0,3);
+  if(rel.length<3){rel=rel.concat(BIKES.filter(function(x){return x.id!==b.id&&rel.indexOf(x)===-1;}).slice(0,3-rel.length));}
+  document.getElementById('related').innerHTML=rel.map(function(x){
+    var from=x.rates&&x.rates.length?('From &#8369;'+x.rates[0].price+' /day'):'Price on inquiry';
+    return '<a class="bike-card" href="bike-'+x.id+'.html" style="text-decoration:none">'+
+      '<div class="ph-img"><span class="badge-cc">'+x.ccLabel+'</span>'+(x.photo?'<img src="'+x.photo+'" style="width:100%;height:100%;object-fit:cover">':'PHOTO COMING SOON')+'</div>'+
+      '<div class="b"><div class="brand-eyebrow">'+x.brand+' &middot; '+x.type+'</div><h3>'+x.name+'</h3>'+
+      '<div class="meta">'+from+'</div></div></a>';
+  }).join('');
+</script>
+<script>
+document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[href^="#"]');
+  if(!a)return;var id=a.getAttribute('href');
+  if(id&&id.length>1){var el=document.querySelector(id);if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth',block:'start'});}}
+},false);
+</script>
+</body>
+</html>
