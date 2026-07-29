@@ -58,8 +58,25 @@
 }
 </script>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "How much does it cost to rent a big bike in the Philippines?", "acceptedAnswer": { "@type": "Answer", "text": "Rates at RNR BIGBIKES RENTAL start at ₱1,999 per day. The final price depends on the specific unit, number of days, and your destination. Message us for an exact quote with no hidden fees." } },
+    { "@type": "Question", "name": "What are the requirements to rent a motorcycle?", "acceptedAnswer": { "@type": "Answer", "text": "A valid government-issued ID and a driver's license appropriate for the motorcycle, proof of billing, and a refundable security deposit. A lower deposit applies if you present a passport." } },
+    { "@type": "Question", "name": "Do you deliver the motorcycle?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. RNR BIGBIKES RENTAL delivers nationwide up to 200km from our Quezon City shop, including airports, hotels, and residences. The delivery fee depends on the distance." } },
+    { "@type": "Question", "name": "Where is RNR BIGBIKES RENTAL located and what are your hours?", "acceptedAnswer": { "@type": "Answer", "text": "We are located at 262m Dakila St, Batasan Hills, Quezon City, Philippines, and we are open 24/7 by appointment. You can also book online anytime." } },
+    { "@type": "Question", "name": "What big bikes are available for rent?", "acceptedAnswer": { "@type": "Answer", "text": "Our fleet ranges from 400cc to 1,300cc, including the Honda CB400 and CBR650R, Kawasaki Ninja, Z1000 and Versys, BMW R nineT, CFMoto, and Benelli TRK." } },
+    { "@type": "Question", "name": "How much is the reservation fee?", "acceptedAnswer": { "@type": "Answer", "text": "A ₱1,000 reservation fee per bike, per day secures your slot, and it is fully deductible from your total rental fee upon pick-up. Slots are first-come, first-served." } },
+    { "@type": "Question", "name": "How do I book a big bike?", "acceptedAnswer": { "@type": "Answer", "text": "Fill out the booking form on rnrbigbikesrental.com, call or text 0994 969 1188, or message us on Facebook. We reply 24/7 and will send your full quote and payment details." } }
+  ]
+}
+</script>
 </head>
 <body>
 
@@ -450,6 +467,32 @@
   </div>
 </section>
 
+<!-- ===================== FAQ ===================== -->
+<section class="block" id="faq" style="background:var(--ink-2)">
+  <div class="wrap">
+    <div class="lead-row">
+      <div><span class="tag">Good To Know</span><h2 class="section-title">Big Bike Rental FAQs</h2></div>
+      <p>Common questions about renting a big bike in the Philippines with RNR BIGBIKES.</p>
+    </div>
+    <div class="faq-list">
+      <details class="faq-item"><summary>How much does it cost to rent a big bike in the Philippines?</summary>
+        <div class="faq-a">Rates at RNR BIGBIKES RENTAL start at <strong>&#8369;1,999 per day</strong>. Your final price depends on the specific unit, how many days you rent, and your destination. Message us with your pick and dates for an exact quote &mdash; no hidden fees.</div></details>
+      <details class="faq-item"><summary>What are the requirements to rent a motorcycle?</summary>
+        <div class="faq-a">A valid government-issued ID and a driver's license appropriate for the motorcycle, proof of billing, and a refundable security deposit. A lower deposit applies if you present a passport. See our <a href="policies.html">rental policies</a> for full details.</div></details>
+      <details class="faq-item"><summary>Do you deliver the motorcycle?</summary>
+        <div class="faq-a">Yes! We deliver nationwide up to <strong>200km</strong> from our Quezon City shop &mdash; including airports, hotels, and residences. The delivery / pick-up fee depends on the distance; just send us your address for the total.</div></details>
+      <details class="faq-item"><summary>Where are you located and what are your hours?</summary>
+        <div class="faq-a">We're at <strong>262m Dakila St, Batasan Hills, Quezon City</strong>, and we're <strong>open 24/7</strong> by appointment. You can also book online anytime.</div></details>
+      <details class="faq-item"><summary>What big bikes are available for rent?</summary>
+        <div class="faq-a">Our fleet runs from <strong>400cc to 1,300cc</strong> &mdash; including the Honda CB400 &amp; CBR650R, Kawasaki Ninja, Z1000 and Versys, BMW R nineT, CFMoto, Benelli TRK and more. Browse the full <a href="fleet.html">fleet here</a>.</div></details>
+      <details class="faq-item"><summary>How much is the reservation fee?</summary>
+        <div class="faq-a">A <strong>&#8369;1,000 reservation fee per bike, per day</strong> secures your slot &mdash; and it's fully <strong>deductible from your total rental fee</strong> upon pick-up. Slots are first-come, first-served.</div></details>
+      <details class="faq-item"><summary>How do I book a big bike?</summary>
+        <div class="faq-a">Fill out the <a href="#booking">booking form</a> on this page, call or text <a href="tel:09949691188">0994 969 1188</a>, or message us on Facebook. We reply 24/7 and will send your full quote and payment details.</div></details>
+    </div>
+  </div>
+</section>
+
 <!-- ===================== BOOKING & PAYMENT ===================== -->
 <section class="block" id="booking" style="background:var(--ink)">
   <div class="wrap">
@@ -727,7 +770,7 @@
     var TOTAL=33, INITIAL=12;
     var photos=[];
     for(var i=1;i<=TOTAL;i++){ photos.push('assets/gallery/gallery-'+(i<10?'0':'')+i+'.jpg'); }
-    function tile(src,idx){ return '<div class="g has-img" data-i="'+idx+'"><img src="'+src+'" alt="RNR BIGBIKES — real riders & turnovers" loading="lazy"></div>'; }
+    function tile(src,idx){ return '<div class="g has-img" data-i="'+idx+'"><img src="'+src+'" alt="RNR BIGBIKES big bike rental Philippines — customer turnover in Quezon City ('+(idx+1)+')" loading="lazy"></div>'; }
     function renderUpTo(n){ grid.innerHTML=photos.slice(0,n).map(tile).join(''); }
     renderUpTo(INITIAL);
     // "Show all" button
@@ -798,7 +841,7 @@
         body='<div class="rev-caption">Real Rider'+(r.bike?(' · '+esc(r.bike)):'')+'</div>'+
              '<div class="who">RNR BIGBIKES · Quezon City</div>';
       }
-      return '<div class="rev-card"><div class="rev-photo"><img src="'+r.photo+'" alt="RNR BIGBIKES rider" loading="lazy"></div>'+
+      return '<div class="rev-card"><div class="rev-photo"><img src="'+r.photo+'" alt="RNR BIGBIKES rider with a rented big bike in the Philippines" loading="lazy"></div>'+
              '<div class="rev-body">'+body+'</div></div>';
     }).join('');
     function step(){var c=track.querySelector('.rev-card');return c?(c.offsetWidth+18):320;}

@@ -433,6 +433,16 @@
 .cookie-bar .cookie-ok:hover{filter:brightness(1.08)}
 @media(max-width:600px){.cookie-bar{left:8px;right:8px;bottom:76px}}
 
+/* FAQ accordion */
+.faq-list{max-width:840px;margin:0 auto}
+.faq-item{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;background:var(--panel);overflow:hidden}
+.faq-item summary{list-style:none;cursor:pointer;padding:18px 20px;font-family:var(--cond);text-transform:uppercase;letter-spacing:.02em;font-size:1.02rem;color:var(--bone);display:flex;justify-content:space-between;align-items:center;gap:14px}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"+";color:var(--cyan-bright);font-size:1.5rem;line-height:1;flex:0 0 auto}
+.faq-item[open] summary::after{content:"\2212"}
+.faq-item .faq-a{padding:0 20px 18px;color:var(--smoke);line-height:1.65;font-size:.98rem}
+.faq-item .faq-a a{color:var(--cyan-bright)}
+
 /* form success banner */
 .form-result{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.45);color:#c9f5d6;border-radius:12px;padding:16px 18px;margin-bottom:16px;font-size:.95rem;line-height:1.5}
 
