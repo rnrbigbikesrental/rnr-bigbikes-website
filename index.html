@@ -946,6 +946,7 @@
     postToSheet(data, function(ok){
       if(btn){ btn.disabled=false; btn.textContent=btn.dataset.t||'Send Booking Request'; }
       if(ok){
+        if(window.fbq) fbq('track','Lead');
         var box=document.getElementById('bkResult');
         if(box){ box.style.display='block'; box.scrollIntoView({block:'center'}); }
         ['bkName','bkPhone','bkEmail','bkPick','bkReturn','bkDays','bkDest','bkHelmets','bkNotes'].forEach(function(id){var e=document.getElementById(id); if(e) e.value='';});
