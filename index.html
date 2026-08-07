@@ -24,6 +24,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -507,8 +509,8 @@
         <div class="field"><label>Contact Number *</label><input id="bkPhone" type="tel" placeholder="09xx xxx xxxx"></div>
         <div class="field"><label>Email</label><input id="bkEmail" type="email" placeholder="you@email.com"></div>
         <div class="field"><label>Motorcycle Of Choice</label><select id="bkBike"><option value="">— Select a bike —</option></select></div>
-        <div class="field"><label>Pick-Up Date / Time *</label><input id="bkPick" type="datetime-local"></div>
-        <div class="field"><label>Return Date / Time *</label><input id="bkReturn" type="datetime-local"></div>
+        <div class="field"><label>Pick-Up Date / Time *</label><input id="bkPick" type="text" placeholder="Tap to pick a date &amp; time" readonly></div>
+        <div class="field"><label>Return Date / Time *</label><input id="bkReturn" type="text" placeholder="Tap to pick a date &amp; time" readonly></div>
         <div class="field"><label>How Many Days</label><input id="bkDays" type="number" min="1" placeholder="e.g. 2"></div>
         <div class="field"><label>Destination</label><input id="bkDest" type="text" placeholder="e.g. Baguio"></div>
         <div class="field"><label>No. Of Helmet/s To Avail (if any)</label><input id="bkHelmets" type="number" min="0" placeholder="0"></div>
@@ -1020,6 +1022,15 @@ document.addEventListener('click',function(e){
     if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth',block:'start'});}
   }
 },false);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+  (function(){
+    if(typeof flatpickr==='undefined')return;
+    var opts={ enableTime:true, dateFormat:"Y-m-d h:i K", minDate:"today", minuteIncrement:30, disableMobile:true };
+    var retFP=flatpickr("#bkReturn", opts);
+    flatpickr("#bkPick", Object.assign({}, opts, { onChange:function(sel){ if(sel[0]&&retFP&&retFP.set) retFP.set('minDate', sel[0]); } }));
+  })();
 </script>
 <script src="assets/site.js"></script>
 </body>
