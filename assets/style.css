@@ -628,3 +628,5 @@
 .pay-fee{color:var(--smoke);font-size:.85rem;margin-top:4px}
 .pay-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 @media(max-width:640px){.pay-panel{grid-template-columns:minmax(0,1fr)}.pay-qr{max-width:320px;margin:0 auto}.pay-sum{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pay-card{padding:18px}}
+
+.bk-alts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}

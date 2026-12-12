@@ -230,7 +230,7 @@
       <div class="form-grid">
         <div class="field"><label>Your Name *</label><input id="bkName" type="text" placeholder="Full name"></div>
         <div class="field"><label>Contact Number *</label><input id="bkPhone" type="tel" placeholder="09xx xxx xxxx"></div>
-        <div class="field"><label>Email</label><input id="bkEmail" type="email" placeholder="you@email.com"></div>
+        <div class="field"><label>Email * <span style="text-transform:none;letter-spacing:0;color:var(--smoke)">(for your confirmation &amp; invoice)</span></label><input id="bkEmail" type="email" placeholder="you@email.com"></div>
         <div class="field"><label>Motorcycle Of Choice</label><select id="bkBike"><option value="">— Select a bike —</option></select></div>
         <div class="field"><label>Pick-Up Date / Time *</label><input id="bkPick" type="text" placeholder="Tap to pick a date &amp; time" readonly></div>
         <div class="field"><label>Return Date / Time *</label><input id="bkReturn" type="text" placeholder="Tap to pick a date &amp; time" readonly></div>
@@ -238,6 +238,7 @@
         <div class="field"><label>Destination</label><input id="bkDest" type="text" placeholder="e.g. Baguio"></div>
         <div class="field"><label>No. Of Helmet/s To Avail (if any)</label><input id="bkHelmets" type="number" min="0" placeholder="0"></div>
         <div class="field"><label>Delivery Needed?</label><select id="bkDelivery"><option value="No">No — I'll pick up at the shop</option><option value="Yes">Yes — please deliver (I'll send my address)</option></select></div>
+        <div class="field full"><label>Address <span style="text-transform:none;letter-spacing:0;color:var(--smoke)">(for delivery &amp; your invoice)</span></label><input id="bkAddress" type="text" placeholder="House no., street, barangay, city"></div>
         <div class="field full"><label>Notes / Questions</label><textarea id="bkNotes" placeholder="Anything else we should know?"></textarea></div>
       </div>
 
@@ -255,7 +256,12 @@
       </div>
 
       <div class="form-result" id="bkResult" style="display:none">
-        ✅ <strong>Booking request sent!</strong> We received your details and will check availability. <strong>Please don't pay yet</strong> &mdash; once we confirm your slot, we'll send your quote and a secure payment link (you'll have 24 hours to pay). For a faster response, message us on Facebook.
+        ✅ <strong>Booking request sent!</strong> <span id="bkRef"></span> We received your details and will check availability. <strong>Please don't pay yet</strong> &mdash; once we confirm your slot, we'll send your quote and a secure payment link (you'll have 24 hours to pay). For a faster response, message us on Facebook.
+      </div>
+      <div class="callout warn" id="bkBusy" style="display:none;margin-bottom:16px">
+        <h3>Already booked on those dates</h3>
+        <p><strong id="bkBusyBike"></strong> isn't free for your dates. These bikes are open &mdash; tap one to switch, then send again:</p>
+        <div class="bk-alts" id="bkAlts"></div>
       </div>
       <div class="form-actions">
         <button class="btn" type="button" id="bkSubmit" onclick="submitBooking()">Send Booking Request</button>
@@ -336,6 +342,7 @@
         var o=document.createElement('option');
         o.value=b.brand+' '+b.name+' ('+b.ccLabel+')';
         o.textContent=b.brand+' '+b.name+' — '+b.ccLabel;
+        o.dataset.id=b.id;
         sel.appendChild(o);
       });
     }
@@ -347,13 +354,32 @@
     if(!val('bkPhone')) missing.push('Contact Number');
     if(!val('bkPick')) missing.push('Pick-Up Date/Time');
     if(!val('bkReturn')) missing.push('Return Date/Time');
+    if(!val('bkEmail')) missing.push('Email');
     if(missing.length){ alert('Please complete these required fields:\n• '+missing.join('\n• ')); return; }
-    if(val('bkEmail') && !isEmail(val('bkEmail'))){ alert('That email looks off — please fix it or leave it blank.'); return; }
+    if(!isEmail(val('bkEmail'))){ alert('That email looks off — please check it.'); return; }
 
+    var sel=document.getElementById('bkBike'), opt=sel.options[sel.selectedIndex];
     var data={ formType:'booking',
-      name:val('bkName'), contact:val('bkPhone'), email:val('bkEmail'), bike:val('bkBike'),
+      name:val('bkName'), contact:val('bkPhone'), email:val('bkEmail'), bike:val('bkBike'), bikeId:(opt&&opt.dataset.id)||'',
       pickup:val('bkPick'), ret:val('bkReturn'), days:val('bkDays'), destination:val('bkDest'),
-      helmets:val('bkHelmets'), delivery:val('bkDelivery'), notes:val('bkNotes') };
+      helmets:val('bkHelmets'), delivery:val('bkDelivery'), address:val('bkAddress'), notes:val('bkNotes') };
+    document.getElementById('bkBusy').style.display='none';
+
+    // Smart booking: the Google script checks availability and gives a reference number
+    if(RNR_BOOKING_API){
+      var sbtn=document.getElementById('bkSubmit');
+      sbtn.disabled=true; sbtn.dataset.t=sbtn.textContent; sbtn.textContent='Checking availability…';
+      postJSON(data, function(ok, res){
+        sbtn.disabled=false; sbtn.textContent=sbtn.dataset.t||'Send Booking Request';
+        if(!ok || !res || !res.ok){
+          alert(res && res.error==='dates' ? 'The return date must be after the pick-up date.' : 'Sorry, we couldn’t send that automatically. Please try again, or message us on Facebook or call 0994 969 1188.');
+          return;
+        }
+        if(res.available===false){ showAlternatives(data, res.busy||[]); return; }
+        bookingSent(res.ref);
+      });
+      return;
+    }
 
     // Fallback to email if the Sheet endpoint isn't set up yet
     if(!RNR_SHEET_ENDPOINT){
@@ -372,15 +398,34 @@
     if(btn){ btn.disabled=true; btn.dataset.t=btn.textContent; btn.textContent='Sending…'; }
     postToSheet(data, function(ok){
       if(btn){ btn.disabled=false; btn.textContent=btn.dataset.t||'Send Booking Request'; }
-      if(ok){
-        if(window.fbq) fbq('track','Lead');
-        var box=document.getElementById('bkResult');
-        if(box){ box.style.display='block'; box.scrollIntoView({block:'center'}); }
-        ['bkName','bkPhone','bkEmail','bkPick','bkReturn','bkDays','bkDest','bkHelmets','bkNotes'].forEach(function(id){var e=document.getElementById(id); if(e) e.value='';});
-      } else {
-        alert('Sorry, we couldn’t send that automatically. Please message us on Facebook or call — or try again.');
-      }
+      if(ok){ bookingSent(''); }
+      else { alert('Sorry, we couldn’t send that automatically. Please message us on Facebook or call — or try again.'); }
     });
+  }
+
+  function bookingSent(ref){
+    if(window.fbq) fbq('track','Lead');
+    document.getElementById('bkRef').textContent = ref ? 'Your reference: '+ref+'.' : '';
+    var box=document.getElementById('bkResult');
+    if(box){ box.style.display='block'; box.scrollIntoView({block:'center'}); }
+    ['bkName','bkPhone','bkEmail','bkPick','bkReturn','bkDays','bkDest','bkHelmets','bkAddress','bkNotes'].forEach(function(id){var e=document.getElementById(id); if(e) e.value='';});
+  }
+
+  // The chosen bike is taken: suggest free bikes (same engine class first)
+  function showAlternatives(data, busy){
+    var chosen=BIKES.filter(function(b){return b.id===data.bikeId;})[0];
+    var free=BIKES.filter(function(b){ return busy.indexOf(b.id)<0 && busy.indexOf(b.brand+' '+b.name+' ('+b.ccLabel+')')<0 && b.id!==data.bikeId; });
+    if(chosen) free.sort(function(a,b){ return (b.klass===chosen.klass)-(a.klass===chosen.klass); });
+    document.getElementById('bkBusyBike').textContent = data.bike || 'That bike';
+    var alts=document.getElementById('bkAlts'); alts.innerHTML='';
+    free.slice(0,6).forEach(function(b){
+      var btn=document.createElement('button'); btn.type='button'; btn.className='chip-btn';
+      btn.textContent=b.brand+' '+b.name+' · '+b.ccLabel;
+      btn.onclick=function(){ var s=document.getElementById('bkBike'); s.value=b.brand+' '+b.name+' ('+b.ccLabel+')'; document.getElementById('bkBusy').style.display='none'; s.scrollIntoView({block:'center'}); };
+      alts.appendChild(btn);
+    });
+    if(!free.length) alts.textContent='All bikes are booked on those dates — try other dates or message us.';
+    var box=document.getElementById('bkBusy'); box.style.display='block'; box.scrollIntoView({block:'center'});
   }
   window.submitBooking=submitBooking;
 </script>

@@ -12,10 +12,26 @@ function mailto(subject, lines){
    (See _setup/SETUP-INSTRUCTIONS.md.) Leave blank to fall back to email. */
 var RNR_SHEET_ENDPOINT = "https://script.google.com/macros/s/AKfycbw2zlpzKw0t0ojY6kVg-IvUOQcY8j-5el5f7HQaJ0CaJQxtRbOP-egJzfT5jcmnZeU/exec";
 
-function postToSheet(data, done){
-  if(!RNR_SHEET_ENDPOINT){ done(false,'not-configured'); return; }
+/* ===== Smart booking (RNR booking automation script) =====
+   Paste the NEW web app /exec URL from apps-script/SETUP.md here.
+   While empty, the site keeps using the old sheet address above (no availability check, no reference no.). */
+var RNR_BOOKING_API = "";
+
+/* Sends to the smart booking script and reads its answer: done(ok, json) */
+function postJSON(data, done){
   try{
-    fetch(RNR_SHEET_ENDPOINT,{method:'POST',mode:'no-cors',body:new URLSearchParams(data)})
+    fetch(RNR_BOOKING_API,{method:'POST',body:new URLSearchParams(data)})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ done(true, j); })
+      .catch(function(){ done(false); });
+  }catch(err){ done(false); }
+}
+
+function postToSheet(data, done){
+  var url = RNR_BOOKING_API || RNR_SHEET_ENDPOINT;
+  if(!url){ done(false,'not-configured'); return; }
+  try{
+    fetch(url,{method:'POST',mode:'no-cors',body:new URLSearchParams(data)})
       .then(function(){ done(true); })
       .catch(function(){ done(false,'network'); });
   }catch(err){ done(false,'error'); }
