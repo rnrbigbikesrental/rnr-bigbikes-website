@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secure Payment | RNR BIGBIKES RENTAL</title>
+<meta name="description" content="Official payment page of RNR BIGBIKES RENTAL for confirmed bookings.">
+<!-- Private page: reached only from the link we send after confirming a booking -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="index.html" style="text-decoration:none">
+        <img class="logo-slot" src="assets/logo.jpg" alt="RnR Big Bikes Rental logo">
+        <div><b>RNR BIGBIKES</b><span>Rental &middot; Philippines</span></div>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="index.html">Home</a>
+        <a href="fleet.html">Fleet</a>
+        <a href="rates.html">Rates &amp; Booking</a>
+        <a href="gallery.html">Rides &amp; Gallery</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="nav-cta">
+        <a href="rates.html#booking" class="btn">Book Now</a>
+        <button class="menu-btn" id="menuBtn" aria-label="Menu">&#9776;</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <div class="crumb"><a href="index.html">Home</a> / Secure Payment</div>
+    <h1>Secure Your Slot</h1>
+    <p>Your booking is confirmed by our team. Pay within <strong style="color:var(--cyan-bright)">24 hours</strong> to lock it in &mdash; after that, the slot is released to other riders.</p>
+  </div>
+</section>
+
+<section class="block" style="background:var(--ink);padding-top:36px">
+  <div class="wrap pay-wrap">
+
+    <!-- Booking summary (filled from the link we send) -->
+    <div class="pay-card" id="sumCard">
+      <div class="pay-step"><span>1</span> Your Booking</div>
+      <div class="pay-sum" id="paySum">
+        <div><div class="k">Reference</div><div class="v" id="sRef">&mdash;</div></div>
+        <div><div class="k">Bike</div><div class="v" id="sBike">&mdash;</div></div>
+        <div><div class="k">Days</div><div class="v" id="sDays">&mdash;</div></div>
+      </div>
+      <div id="amtChoice">
+        <label class="pay-opt"><input type="radio" name="amt" value="res" checked>
+          <span><b>Reservation only</b><small>&#8369;1,000 / day per bike &middot; deductible from your total &middot; balance paid at pick-up</small></span>
+          <em id="aRes">&mdash;</em></label>
+        <label class="pay-opt"><input type="radio" name="amt" value="full">
+          <span><b>Pay in full</b><small>Nothing left to pay at pick-up except the refundable security deposit</small></span>
+          <em id="aFull">&mdash;</em></label>
+      </div>
+      <p class="form-note" id="noAmt" style="display:none">Your exact amount is in the confirmation message we sent you. Reservation is &#8369;1,000 per day, per bike.</p>
+    </div>
+
+    <!-- Agreement -->
+    <div class="pay-card">
+      <div class="pay-step"><span>2</span> Before You Pay</div>
+      <ul class="pay-rules">
+        <li>Pay within <b>24 hours</b> of confirmation, or the slot is released.</li>
+        <li>The reservation fee is <b>deductible</b> from your total and <b>non-refundable</b>.</li>
+        <li><b>One free reschedule</b>, subject to availability &mdash; the new date must be within <b>7 days</b> of your original date. Beyond 7 days, the payment is forfeited.</li>
+        <li>The <b>security deposit</b> is paid in person at pick-up (lower with a passport) and refunded on return.</li>
+        <li>PayPal payments include a <b>5% processing fee</b>.</li>
+      </ul>
+      <label class="pay-agree"><input type="checkbox" id="agree"> I have read and agree to the above and the <a href="policies.html" target="_blank" rel="noopener">Rental Policies</a>.</label>
+    </div>
+
+    <!-- Payment methods -->
+    <div class="pay-card" id="methodCard">
+      <div class="pay-step"><span>3</span> Choose How To Pay</div>
+      <div class="pay-lock" id="lockNote">Tick the box above to show our payment details.</div>
+      <div class="pay-body" id="payBody">
+        <div class="pay-tabs" role="tablist" id="tabs"></div>
+        <div class="pay-panel" id="panel">
+          <div class="pay-qr"><img id="qrImg" src="" alt="Payment QR code"></div>
+          <div class="pay-info">
+            <div class="k">Amount to send</div>
+            <div class="pay-amt" id="pAmt">&mdash;</div>
+            <div class="pay-fee" id="pFee"></div>
+            <div class="k" style="margin-top:14px">Account name</div>
+            <div class="v" id="pName"></div>
+            <div class="k" style="margin-top:10px">Account</div>
+            <div class="v" id="pAcct"></div>
+            <p class="form-note" id="pHow"></p>
+            <div class="pay-actions">
+              <a class="btn outline sm" id="pSave" href="" download>Save QR Image</a>
+              <a class="btn sm" id="pPaypal" href="" target="_blank" rel="noopener" style="display:none">Open PayPal</a>
+            </div>
+          </div>
+        </div>
+        <div class="callout warn" style="margin-top:18px">
+          <p>🔒 <strong>Official accounts only.</strong> We only accept payment to the accounts on this page. If anyone asks you to pay to a different name or number, call <a href="tel:09949691188" style="color:var(--amber)">0994 969 1188</a> to verify first.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- After paying -->
+    <div class="pay-card">
+      <div class="pay-step"><span>4</span> After You Pay</div>
+      <p style="color:var(--bone);margin:0 0 14px">Send us a screenshot of your payment with your reference number. We'll confirm it and send your invoice, then a link to upload your requirements (2 valid IDs incl. driver's license + 1 recent proof of billing).</p>
+      <a class="btn fb" id="msgBtn" href="https://m.me/BestBigbikeRental" target="_blank" rel="noopener">I've Paid &mdash; Send Screenshot On Messenger</a>
+      <p class="form-note">Or text it to 0994 969 1188.</p>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand"><b>RNR BIGBIKES RENTAL</b><br><span>First In Industry &middot; #1 Trusted &middot; Quezon City</span></div>
+      <div class="copyright">
+        <a href="fleet.html" style="color:var(--rev)">Fleet</a> &middot;
+        <a href="rates.html" style="color:var(--rev)">Rates &amp; Booking</a> &middot;
+        <a href="gallery.html" style="color:var(--rev)">Rides &amp; Gallery</a> &middot;
+        <a href="about.html" style="color:var(--rev)">About</a> &middot;
+        <a href="contact.html" style="color:var(--rev)">Contact</a><br>
+        <a href="policies.html" style="color:var(--rev)">Rental Policies</a> &middot;
+        <a href="privacy.html" style="color:var(--rev)">Privacy Policy</a><br>
+        &copy; <span id="yr"></span> RNR BIGBIKES RENTAL. All rights reserved.
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div class="fab">
+  <a class="call" href="tel:09949691188" title="Call">&#9742;</a>
+  <a class="msgr" href="https://m.me/BestBigbikeRental" target="_blank" rel="noopener" title="Messenger">&#128172;</a>
+</div>
+
+<script>
+/* ===== Official payment channels =====
+   To change an account: edit its line here and replace its QR image in assets/pay/.
+   PAYPAL_ME: paste the PayPal.Me link (e.g. "https://paypal.me/yourname") to show an "Open PayPal" button. */
+var PAYPAL_ME = "";
+var PAYPAL_FEE = 0.05;
+var METHODS = [
+  { id:"gcash",     label:"GCash",       img:"assets/pay/qr-gcash.jpg",     name:"FR****S AN***O A.",            acct:"GCash · +63 906 432 ••••" },
+  { id:"bdo",       label:"BDO",         img:"assets/pay/qr-bdo.jpg",       name:"RNRbigbikes",                  acct:"BDO · ••••9020" },
+  { id:"unionbank", label:"UnionBank",   img:"assets/pay/qr-unionbank.jpg", name:"Francis Padilla",              acct:"UnionBank · ••••8279" },
+  { id:"gotyme",    label:"GoTyme",      img:"assets/pay/qr-gotyme.jpg",    name:"Francis Angelo Accad",         acct:"GoTyme Bank · ••••4526" },
+  { id:"eastwest",  label:"EastWest",    img:"assets/pay/qr-eastwest.jpg",  name:"RNR Bigbikes Rental",          acct:"EastWest · ••••9518" },
+  { id:"paypal",    label:"PayPal",      img:"assets/pay/qr-paypal.jpg",    name:"Francis Angelo Caynila Accad", acct:"PayPal · cards accepted", paypal:true }
+];
+
+(function(){
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  var mb=document.getElementById('menuBtn'), nl=document.getElementById('navLinks');
+  mb.addEventListener('click', function(){ nl.classList.toggle('open'); });
+
+  // Booking details come from the link we send: pay.html?ref=RNR-0142&bike=Kawasaki%20Z650&days=3&res=3000&full=8997
+  var q = new URLSearchParams(location.search);
+  function num(k){ var n = parseFloat((q.get(k)||'').replace(/[^0-9.]/g,'')); return isFinite(n) && n > 0 ? n : 0; }
+  function clean(k, max){ return (q.get(k)||'').replace(/[<>]/g,'').slice(0, max); }
+  var ref = clean('ref', 20), bike = clean('bike', 60), days = num('days'), res = num('res'), full = num('full');
+  if(!res && days) res = days * 1000;
+  function peso(n){ return '₱' + Math.round(n).toLocaleString('en-PH'); }
+
+  document.getElementById('sRef').textContent  = ref  || '—';
+  document.getElementById('sBike').textContent = bike || '—';
+  document.getElementById('sDays').textContent = days ? String(days) : '—';
+  document.getElementById('aRes').textContent  = res  ? peso(res)  : '';
+  document.getElementById('aFull').textContent = full ? peso(full) : '';
+  if(!res && !full){ document.getElementById('amtChoice').style.display='none'; document.getElementById('noAmt').style.display='block'; }
+  else if(!full){ document.querySelector('input[value="full"]').closest('label').style.display='none'; }
+
+  var cur = METHODS[0];
+  function amount(){
+    var pick = (document.querySelector('input[name="amt"]:checked')||{}).value;
+    return pick === 'full' && full ? full : res;
+  }
+  function render(){
+    var a = amount();
+    document.getElementById('qrImg').src = cur.img;
+    document.getElementById('qrImg').alt = cur.label + ' QR code for RNR BIGBIKES RENTAL';
+    document.getElementById('pName').textContent = cur.name;
+    document.getElementById('pAcct').textContent = cur.acct;
+    var save = document.getElementById('pSave');
+    save.href = cur.img; save.setAttribute('download', 'RNR-' + cur.label + '-QR.jpg');
+    var fee = document.getElementById('pFee'), pp = document.getElementById('pPaypal');
+    if(cur.paypal){
+      var total = a ? Math.ceil(a * (1 + PAYPAL_FEE)) : 0;
+      document.getElementById('pAmt').textContent = total ? peso(total) : 'Your amount + 5%';
+      fee.textContent = a ? 'Includes 5% PayPal fee (' + peso(total - a) + ')' : 'PayPal payments include a 5% processing fee.';
+      document.getElementById('pHow').textContent = 'Scan with the PayPal app, or pay by debit/credit card through PayPal. Send the amount in Philippine pesos (PHP).';
+      if(PAYPAL_ME){ pp.href = PAYPAL_ME.replace(/\/$/,'') + (total ? '/' + total + 'PHP' : ''); pp.style.display = ''; } else { pp.style.display = 'none'; }
+    } else {
+      document.getElementById('pAmt').textContent = a ? peso(a) : 'See your confirmation';
+      fee.textContent = 'Bank / InstaPay transfer fees, if any, are paid by the sender.';
+      document.getElementById('pHow').textContent = 'On your phone? Tap "Save QR Image", then open your bank or e-wallet app → Scan QR → upload from gallery. Works with any InstaPay / QR Ph app.';
+      pp.style.display = 'none';
+    }
+    var text = 'Hi RNR! Payment sent' + (ref ? ' for Ref ' + ref : '') + ' via ' + cur.label + (a ? ' — ' + document.getElementById('pAmt').textContent : '') + '. Screenshot attached.';
+    document.getElementById('msgBtn').href = 'https://m.me/BestBigbikeRental?text=' + encodeURIComponent(text);
+    [].forEach.call(document.querySelectorAll('.pay-tab'), function(t){ var on = t.dataset.id === cur.id; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); });
+  }
+
+  var tabs = document.getElementById('tabs');
+  METHODS.forEach(function(m){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'pay-tab'; b.dataset.id = m.id; b.setAttribute('role','tab'); b.textContent = m.label;
+    b.addEventListener('click', function(){ cur = m; render(); });
+    tabs.appendChild(b);
+  });
+  [].forEach.call(document.querySelectorAll('input[name="amt"]'), function(r){ r.addEventListener('change', render); });
+
+  var agree = document.getElementById('agree'), body = document.getElementById('payBody'), lock = document.getElementById('lockNote');
+  function gate(){ body.classList.toggle('open', agree.checked); lock.style.display = agree.checked ? 'none' : ''; }
+  agree.addEventListener('change', gate);
+  render(); gate();
+})();
+</script>
+<script src="assets/site.js"></script>
+</body>
+</html>
