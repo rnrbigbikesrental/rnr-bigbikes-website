@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rides &amp; Gallery | RNR BIGBIKES RENTAL — Ride Destinations, Photos &amp; Videos</title>
+<meta name="description" content="Where to ride a rented big bike from Quezon City — Tagaytay, Baguio, Cordillera, Ilocos and more — plus real rider photos, videos and our GMA Network feature.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://rnrbigbikesrental.com/gallery.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rnrbigbikesrental.com/gallery.html">
+<meta property="og:site_name" content="RNR BIGBIKES RENTAL">
+<meta property="og:title" content="Rides &amp; Gallery | RNR BIGBIKES RENTAL — Ride Destinations, Photos &amp; Videos">
+<meta property="og:description" content="Where to ride a rented big bike from Quezon City — Tagaytay, Baguio, Cordillera, Ilocos and more — plus real rider photos, videos and our GMA Network feature.">
+<meta property="og:image" content="https://rnrbigbikesrental.com/assets/banner.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rides &amp; Gallery | RNR BIGBIKES RENTAL — Ride Destinations, Photos &amp; Videos">
+<meta name="twitter:description" content="Where to ride a rented big bike from Quezon City — Tagaytay, Baguio, Cordillera, Ilocos and more — plus real rider photos, videos and our GMA Network feature.">
+<meta name="twitter:image" content="https://rnrbigbikesrental.com/assets/banner.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="index.html" style="text-decoration:none">
+        <img class="logo-slot" src="assets/logo.jpg" alt="RnR Big Bikes Rental logo">
+        <div><b>RNR BIGBIKES</b><span>Rental &middot; Philippines</span></div>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="index.html">Home</a>
+        <a href="fleet.html">Fleet</a>
+        <a href="rates.html">Rates &amp; Booking</a>
+        <a href="gallery.html" class="active" aria-current="page">Rides &amp; Gallery</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="nav-cta">
+        <a href="rates.html#booking" class="btn">Book Now</a>
+        <button class="menu-btn" id="menuBtn" aria-label="Menu">&#9776;</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <div class="crumb"><a href="index.html">Home</a> / Rides &amp; Gallery</div>
+    <h1>Rides &amp; Gallery</h1>
+    <p>Where our riders go, and what it looks like when they get there &mdash; real turnovers, real rides, real customers.</p>
+  </div>
+</section>
+
+<!-- ===================== DESTINATIONS ===================== -->
+<section class="block" style="background:var(--ink-2)" id="destinations">
+  <div class="wrap">
+    <div class="lead-row">
+      <div>
+        <span class="tag">Where Will You Ride?</span>
+        <h2 class="section-title">Ride Anywhere</h2>
+      </div>
+      <p>Popular routes and destinations our riders love &mdash; from mountain switchbacks to coastal cruises, all within reach from Quezon City. Tap any destination for sample riding spots.</p>
+    </div>
+    <div class="dest-grid">
+      <span class="dest clickable" onclick="destView('metromanila')">Metro Manila</span>
+      <span class="dest clickable" onclick="destView('tagaytay')">Tagaytay</span>
+      <span class="dest clickable" onclick="destView('batangas')">Batangas</span>
+      <span class="dest clickable" onclick="destView('tanay')">Tanay</span>
+      <span class="dest clickable" onclick="destView('subic')">Subic</span>
+      <span class="dest clickable" onclick="destView('baguio')">Baguio</span>
+      <span class="dest clickable" onclick="destView('cordillera')">Cordillera</span>
+      <span class="dest clickable" onclick="destView('ilocos')">Ilocos</span>
+      <span class="dest clickable" onclick="destView('baler')">Baler</span>
+      <span class="dest clickable" onclick="destView('pangasinan')">Pangasinan</span>
+      <span class="dest clickable" onclick="destView('pampanga')">Pampanga</span>
+      <span class="dest clickable" onclick="destView('nuevaecija')">Nueva Ecija</span>
+      <span class="dest clickable" onclick="destView('quezon')">Quezon</span>
+      <span class="dest clickable" onclick="destView('puertogalera')">Puerto Galera</span>
+    </div>
+  </div>
+</section>
+
+<section class="block" style="background:var(--ink)" id="gallery">
+  <div class="wrap">
+    <div class="lead-row">
+      <div><span class="tag">See For Yourself</span><h2 class="section-title">Gallery</h2></div>
+      <p>Bikes, riders, and real turnovers — including doorstep delivery straight to our customers.</p>
+    </div>
+    <div class="gallery-grid" id="galleryGrid"></div>
+
+    <div class="lead-row" style="margin-top:50px">
+      <div><span class="tag">Watch &amp; Ride</span><h2 class="section-title">Videos</h2></div>
+      <p>See RNR BIGBIKES in action — real rides, real customers.</p>
+    </div>
+    <div class="clip-grid">
+      <video src="assets/videos/clip-01.mp4" controls preload="metadata" playsinline muted></video>
+      <video src="assets/videos/clip-02.mp4" controls preload="metadata" playsinline muted></video>
+      <video src="assets/videos/clip-03.mp4" controls preload="metadata" playsinline muted></video>
+      <video src="assets/videos/clip-04.mp4" controls preload="metadata" playsinline muted></video>
+      <video src="assets/videos/clip-05.mp4" controls preload="metadata" playsinline muted></video>
+      <video src="assets/videos/clip-06.mp4" controls preload="metadata" playsinline muted></video>
+    </div>
+
+    <div class="lead-row" style="margin-top:44px">
+      <div><span class="tag">As Featured On</span><h2 class="section-title" style="font-size:1.4rem">GMA Network &amp; More</h2></div>
+    </div>
+    <div class="video-grid">
+      <div>
+        <div class="video-slot" style="padding:0;border-style:solid;overflow:hidden">
+          <iframe src="https://www.youtube.com/embed/S4dOn81bTes" title="RNR BIGBIKES featured on GMA Network" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <div style="font-family:var(--cond);text-transform:uppercase;letter-spacing:.06em;font-size:.78rem;color:var(--cyan-bright);margin-top:8px;text-align:center">📺 As Featured On GMA Network</div>
+      </div>
+      <div>
+        <div class="video-slot" style="padding:0;border-style:solid;overflow:hidden">
+          <iframe src="https://www.youtube.com/embed/EcM9OOJfIHY" title="RNR BIGBIKES Rental" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>
+        </div>
+        <div style="font-family:var(--cond);text-transform:uppercase;letter-spacing:.06em;font-size:.78rem;color:var(--smoke);margin-top:8px;text-align:center">RNR BIGBIKES Rental</div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:26px">
+      <a href="https://www.youtube.com/@RNRBIGBIKES" target="_blank" rel="noopener" class="btn" style="background:#ff0000;color:#fff;padding:14px 30px">▶ Watch More On Our YouTube Channel</a>
+    </div>
+    <div class="lead-row" style="margin-top:50px">
+      <div><span class="tag">100% Recommended</span><h2 class="section-title">Riders' Wall</h2></div>
+      <p>Real riders, real rides. Swipe through our happy customers &mdash; featured reviews drop in as we add them.</p>
+    </div>
+    <div class="rev-slider">
+      <div class="rev-track" id="revTrack"></div>
+      <div class="rev-nav">
+        <button type="button" id="revPrev" aria-label="Previous">&#8249;</button>
+        <button type="button" id="revNext" aria-label="Next">&#8250;</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand"><b>RNR BIGBIKES RENTAL</b><br><span>First In Industry &middot; #1 Trusted &middot; Quezon City</span></div>
+      <div class="copyright">
+        <a href="fleet.html" style="color:var(--rev)">Fleet</a> &middot;
+        <a href="rates.html" style="color:var(--rev)">Rates &amp; Booking</a> &middot;
+        <a href="gallery.html" style="color:var(--rev)">Rides &amp; Gallery</a> &middot;
+        <a href="about.html" style="color:var(--rev)">About</a> &middot;
+        <a href="contact.html" style="color:var(--rev)">Contact</a><br>
+        <a href="policies.html" style="color:var(--rev)">Rental Policies</a> &middot;
+        <a href="privacy.html" style="color:var(--rev)">Privacy Policy</a><br>
+        &copy; <span id="yr"></span> RNR BIGBIKES RENTAL. All rights reserved.<br>
+        #RNRBIGBIKES &middot; #AffordableBigbikesRental &middot; #Trusted
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- sticky mobile bar -->
+<div class="sticky-call">
+  <a class="call" href="tel:09949691188">&#9742; Call To Book</a>
+  <a class="fb" href="https://www.facebook.com/BestBigbikeRental" target="_blank" rel="noopener">Message</a>
+</div>
+
+<!-- floating actions (desktop) -->
+<div class="fab">
+  <a class="call" href="tel:09949691188" title="Call">&#9742;</a>
+  <a class="msgr" href="https://m.me/BestBigbikeRental" target="_blank" rel="noopener" title="Messenger">&#128172;</a>
+</div>
+
+<!-- Destination quick-view modal -->
+<div class="modal" id="dv">
+  <div class="modal-bg" data-dclose></div>
+  <div class="modal-card" style="max-width:560px">
+    <button class="mclose" data-dclose>&times;</button>
+    <div class="modal-body">
+      <div class="brand-eyebrow" style="color:var(--cyan-bright)">Ride Destination</div>
+      <h3 id="dvName"></h3>
+      <p style="color:var(--smoke)" id="dvBlurb"></p>
+      <ul class="dest-spots" id="dvSpots"></ul>
+      <div class="modal-actions"><a class="btn" href="tel:09949691188">Plan This Ride — Call Us</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox overlay for gallery -->
+<div class="lb" id="lightbox" aria-hidden="true">
+  <button class="lb-btn lb-close" id="lbClose" aria-label="Close">&times;</button>
+  <button class="lb-btn lb-prev" id="lbPrev" aria-label="Previous">&#8249;</button>
+  <img id="lbImg" src="" alt="RNR BIGBIKES gallery photo">
+  <button class="lb-btn lb-next" id="lbNext" aria-label="Next">&#8250;</button>
+  <div class="lb-count" id="lbCount"></div>
+</div>
+
+<script src="assets/reviews.js"></script>
+<script>
+  // Gallery grid + lightbox
+  (function(){
+    var grid=document.getElementById('galleryGrid');
+    if(!grid)return;
+    var TOTAL=33, INITIAL=12;
+    var photos=[];
+    for(var i=1;i<=TOTAL;i++){ photos.push('assets/gallery/gallery-'+(i<10?'0':'')+i+'.jpg'); }
+    function tile(src,idx){ return '<div class="g has-img" data-i="'+idx+'"><img src="'+src+'" alt="RNR BIGBIKES big bike rental Philippines — customer turnover in Quezon City ('+(idx+1)+')" loading="lazy"></div>'; }
+    function renderUpTo(n){ grid.innerHTML=photos.slice(0,n).map(tile).join(''); }
+    renderUpTo(INITIAL);
+    // "Show all" button
+    var moreWrap=document.createElement('div');
+    moreWrap.className='gallery-more';
+    moreWrap.innerHTML='<button type="button" id="galMore">Show All '+TOTAL+' Photos</button>';
+    grid.parentNode.insertBefore(moreWrap, grid.nextSibling);
+    document.getElementById('galMore').onclick=function(){ renderUpTo(TOTAL); moreWrap.style.display='none'; };
+
+    // lightbox
+    var lb=document.getElementById('lightbox'), lbImg=document.getElementById('lbImg'), lbCount=document.getElementById('lbCount');
+    var cur=0;
+    function show(i){ cur=(i+photos.length)%photos.length; lbImg.src=photos[cur]; lbCount.textContent=(cur+1)+' / '+photos.length; }
+    function open(i){ show(i); lb.classList.add('open'); lb.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; }
+    function close(){ lb.classList.remove('open'); lb.setAttribute('aria-hidden','true'); document.body.style.overflow=''; }
+    grid.addEventListener('click', function(e){ var t=e.target.closest('.g.has-img'); if(t) open(+t.getAttribute('data-i')); });
+    document.getElementById('lbNext').onclick=function(e){e.stopPropagation();show(cur+1);};
+    document.getElementById('lbPrev').onclick=function(e){e.stopPropagation();show(cur-1);};
+    document.getElementById('lbClose').onclick=close;
+    lb.addEventListener('click', function(e){ if(e.target===lb) close(); });
+    document.addEventListener('keydown', function(e){ if(!lb.classList.contains('open'))return; if(e.key==='Escape')close(); else if(e.key==='ArrowRight')show(cur+1); else if(e.key==='ArrowLeft')show(cur-1); });
+    // swipe on mobile
+    var sx=0; lb.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;},{passive:true});
+    lb.addEventListener('touchend',function(e){ var dx=e.changedTouches[0].clientX-sx; if(Math.abs(dx)>50) show(cur+(dx<0?1:-1)); },{passive:true});
+  })();
+
+  // reviews slider (Riders' Wall)
+  (function(){
+    var track=document.getElementById('revTrack');
+    if(!track||typeof REVIEWS==='undefined')return;
+    var FLAG={en:'🇬🇧',tl:'🇵🇭'};
+    function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+    track.innerHTML=REVIEWS.map(function(r){
+      var body;
+      if(r.quote){
+        var who=r.name?('— '+esc(r.name)):'— Verified Rider';
+        var flag=FLAG[r.lang]?('<span class="flag">'+FLAG[r.lang]+'</span>'):'';
+        body='<div class="stars">★★★★★</div>'+
+             '<p class="rev-quote">“'+esc(r.quote)+'”</p>'+
+             '<div class="who">'+flag+who+(r.bike?(' · '+esc(r.bike)):'')+'</div>';
+      } else {
+        body='<div class="rev-caption">Real Rider'+(r.bike?(' · '+esc(r.bike)):'')+'</div>'+
+             '<div class="who">RNR BIGBIKES · Quezon City</div>';
+      }
+      return '<div class="rev-card"><div class="rev-photo"><img src="'+r.photo+'" alt="RNR BIGBIKES rider with a rented big bike in the Philippines" loading="lazy"></div>'+
+             '<div class="rev-body">'+body+'</div></div>';
+    }).join('');
+    function step(){var c=track.querySelector('.rev-card');return c?(c.offsetWidth+18):320;}
+    var prev=document.getElementById('revPrev'), next=document.getElementById('revNext');
+    if(next)next.onclick=function(){track.scrollBy({left:step(),behavior:'smooth'});};
+    if(prev)prev.onclick=function(){track.scrollBy({left:-step(),behavior:'smooth'});};
+  })();
+
+  // destinations data + modal
+  var DEST={
+    metromanila:{n:"Metro Manila",b:"Quick city cruises and night rides right from the shop.",s:[["Roxas Blvd","Manila Bay baywalk & sunset strip"],["Intramuros","Historic walled-city cobblestones"],["BGC","Modern skyline loop"],["La Mesa Eco Park","Green escape inside the metro"]]},
+    tagaytay:{n:"Tagaytay",b:"Cool-climate ridge ride with Taal Volcano views — a Manila rider classic.",s:[["Taal Ridge","Volcano & lake overlooks"],["Sky Ranch","Landmark stop & cafés"],["Twisties via Sta. Rosa","Fun ascent road"]]},
+    batangas:{n:"Batangas",b:"Coastal ride to beaches and dive towns south of Manila.",s:[["Anilao","Diving & seaside views"],["Laiya","White-sand beach runs"],["Nasugbu","Coastal cruising & fresh seafood"]]},
+    tanay:{n:"Tanay, Rizal",b:"Weekend twisties in the Sierra Madre foothills, close to the metro.",s:[["Marikina–Tanay Road","Famous rider twisties"],["Daranak Falls","Cool-off waterfall stop"],["Sierra Madre views","Ridge overlooks"]]},
+    subic:{n:"Subic",b:"Smooth wide roads, a former naval base turned freeport playground.",s:[["SBMA Boardwalk","Bayfront cruising"],["Zoobic / Ocean Adventure","Family stops"],["Coastal forest roads","Relaxed sweepers"]]},
+    baguio:{n:"Baguio",b:"The Summer Capital — cool weather and the legendary climb up.",s:[["Kennon Road","Scenic, steep ascent"],["Mines View","Classic overlook"],["Burnham Park","City-center stop"]]},
+    cordillera:{n:"Cordillera",b:"The North Luzon mountain loop — twisties, pine air, and rice terraces.",s:[["Halsema Highway","One of the highest, curviest roads in PH"],["Sagada","Hanging coffins & Kiltepan sunrise"],["Banaue","Iconic rice terraces"],["Atok, Benguet","Flower farms & high passes"]]},
+    ilocos:{n:"Ilocos",b:"The far-north heritage-and-coast run — the journey is the adventure.",s:[["Vigan","UNESCO heritage town, Calle Crisologo"],["Bangui Windmills","Coastal wind farm"],["Kapurpurawan","White rock formations"],["Pagudpud","Patapat Viaduct & Blue Lagoon"],["Paoay","Sand dunes & Paoay Church"]]},
+    baler:{n:"Baler, Aurora",b:"Surf-town ride over the mountains to the Pacific coast.",s:[["Sabang Beach","Surf break & shoreline"],["Ditumabo (Mother) Falls","Trek-to waterfall"],["Baler–Bongabon Road","Mountain crossing"]]},
+    pangasinan:{n:"Pangasinan",b:"Northwest coast and island-hopping country.",s:[["Hundred Islands","Alaminos island views"],["Bolinao","Lighthouse & beaches"],["Lingayen Gulf","Coastal cruising"]]},
+    pampanga:{n:"Pampanga",b:"Food capital pit stops and gateway to Clark & the north.",s:[["Clark","Wide freeport roads"],["San Fernando","Culinary stops"],["Mt. Arayat views","Plains scenery"]]},
+    nuevaecija:{n:"Nueva Ecija",b:"Open rice-plain roads — easy, scenic distance riding.",s:[["Minalungao","River gorge & limestone"],["Rice-field highways","Long open stretches"],["Gabaldon falls","Cool-off stop"]]},
+    quezon:{n:"Quezon",b:"Coconut-country roads toward the southern Pacific coast.",s:[["Pagbilao","Coastal scenery"],["Real / Infanta","Mountain-to-sea ride"],["Lucban","Heritage town & food"]]},
+    puertogalera:{n:"Puerto Galera",b:"Island beach getaway in Mindoro — note: ride to Batangas Port, then RoRo ferry across.",s:[["White Beach","Lively beach strip"],["Sabang","Dive & nightlife hub"],["Tamaraw Falls","Roadside waterfall"],["Ferry note","Bikes cross via RoRo from Batangas Port"]]}
+  };
+  var dv=document.getElementById('dv');
+  function destView(k){
+    var d=DEST[k]; if(!d)return;
+    document.getElementById('dvName').textContent=d.n;
+    document.getElementById('dvBlurb').textContent=d.b;
+    document.getElementById('dvSpots').innerHTML=d.s.map(function(x){return '<li><b>'+x[0]+'</b><span>'+x[1]+'</span></li>';}).join('');
+    dv.classList.add('open');
+  }
+  window.destView=destView;
+  dv.querySelectorAll('[data-dclose]').forEach(function(el){el.onclick=function(){dv.classList.remove('open');};});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')dv.classList.remove('open');});
+</script>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  var mb = document.getElementById('menuBtn'), nl = document.getElementById('navLinks');
+  mb.addEventListener('click', function(){ nl.classList.toggle('open'); });
+  nl.querySelectorAll('a').forEach(function(a){ a.addEventListener('click', function(){ nl.classList.remove('open'); }); });
+</script>
+<script>
+/* same-page anchor links -> smooth scroll (prevents preview 'external link' prompt) */
+document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[href^="#"]');
+  if(!a)return;
+  var id=a.getAttribute('href');
+  if(id&&id.length>1){
+    var el=document.querySelector(id);
+    if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth',block:'start'});}
+  }
+},false);
+</script>
+
+<script src="assets/site.js"></script>
+</body>
+</html>
