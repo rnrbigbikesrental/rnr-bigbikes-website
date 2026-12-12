@@ -7,6 +7,9 @@
  *  - On Approve: emails the customer the Pay page link (24 hours to pay).
  *  - Unpaid after 24 hours: releases the slot and tells the customer (checked every hour).
  *  - On Mark Paid: makes a PDF invoice, emails it to the customer, saves a copy in Drive.
+ *  - After payment: gives the customer a private link to upload their IDs + proof of billing.
+ *    Files go to a private Drive folder; the owner reviews them (IDs OK / Ask again).
+ *  - Every day: moves ID files to Drive Trash 6 months after the rental ended.
  *  - Gives the website the booked dates (no names) for the Schedule page.
  *  - Saves website feedback.
  *
@@ -34,6 +37,9 @@ const CFG = {
   BOOKINGS_SHEET: 'RNR Bookings',
   FEEDBACK_SHEET: 'RNR Feedback',
   INVOICE_FOLDER: 'RNR Invoices',
+  ID_FOLDER: 'RNR Customer IDs',   // private: only the owner's Google account can open it
+  ID_KEEP_MONTHS: 6,               // ID files are trashed this many months after the return date
+  ID_MAX_MB: 6,                    // per file, after the website shrinks the photo
   BUSINESS: {
     name: 'RNR BIGBIKES RENTAL',
     jp: 'RNR大型バイクレンタル',
@@ -44,13 +50,20 @@ const CFG = {
   },
   METHODS: ['GCash', 'BDO', 'UnionBank', 'GoTyme', 'EastWest', 'PayPal', 'Cash'],
   // Statuses that make a bike unavailable for those dates
-  BLOCKING: ['APPROVED', 'PAID-RESERVATION', 'PAID-FULL', 'DOCS-OK', 'BOOKED', 'MAINTENANCE']
+  BLOCKING: ['APPROVED', 'PAID-RESERVATION', 'PAID-FULL', 'DOCS-OK', 'BOOKED', 'MAINTENANCE'],
+  // Statuses where the customer may upload IDs
+  UPLOAD_OPEN: ['APPROVED', 'PAID-RESERVATION', 'PAID-FULL', 'DOCS-OK', 'BOOKED']
 };
 
+// What the customer uploads: [form field, file name, required?]
+const ID_SLOTS = [['f1', 'Drivers license', true], ['f2', 'Second valid ID', true], ['f3', 'Proof of billing', true], ['f4', 'Extra', false]];
+
+// New columns are added to the right of an existing sheet automatically.
 const COLS = ['Ref', 'Created', 'Status', 'Name', 'Contact', 'Email', 'Address', 'Bike', 'BikeId',
   'Pickup', 'Return', 'Days', 'Destination', 'Helmets', 'Delivery', 'Notes',
   'Reservation', 'Full total', 'Approved at', 'Pay by', 'Paid type', 'Paid amount', 'Paid via', 'Paid at',
-  'Invoice no', 'Invoice PDF', 'Source', 'Staff notes'];
+  'Invoice no', 'Invoice PDF', 'Source', 'Staff notes',
+  'IDs', 'IDs note', 'IDs folder', 'IDs uploaded at', 'IDs deleted at'];
 
 /* ======================================================================
  * One-time setup — run this once from the Apps Script editor
@@ -68,6 +81,7 @@ function setup() {
         'MAINTENANCE', 'DONE', 'DECLINED', 'EXPIRED', 'CANCELLED'], true).setAllowInvalid(true).build();
     sh.getRange(2, col_('Status'), 1000, 1).setDataValidation(statusRule);
   }
+  ensureCols_(sh);
   let fb = ss.getSheetByName(CFG.FEEDBACK_SHEET);
   if (!fb) { fb = ss.insertSheet(CFG.FEEDBACK_SHEET); fb.appendRow(['Date', 'Name', 'Rating', 'Bike', 'Message', 'May feature']); fb.setFrozenRows(1); }
 
@@ -78,8 +92,11 @@ function setup() {
 
   ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'releaseExpired') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('releaseExpired').timeBased().everyHours(1).create();
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'purgeOldIds') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('purgeOldIds').timeBased().everyDays(1).atHour(3).create();
 
   folder_(CFG.INVOICE_FOLDER);
+  folder_(CFG.ID_FOLDER);
   // Touch Gmail + external fetch so Google asks for all permissions now, not later.
   MailApp.getRemainingDailyQuota();
   try { UrlFetchApp.fetch(siteUrl_() + '/robots.txt', { muteHttpExceptions: true }); } catch (e) {}
@@ -93,6 +110,14 @@ function testAlert() {
   alert_('🔔 RNR TEST ALERT', 'Kung nakita mo ito sa Telegram group at/o email, gumagana na ang alerts! 🏍️', [], true);
 }
 
+/** Run from the editor: logs the ID upload link of every open booking that has no verified IDs yet
+ *  (handy for customers without email — send the link on Messenger). */
+function uploadLinks() {
+  const open = bookings_().filter(b => CFG.UPLOAD_OPEN.indexOf(b.Status) >= 0 && ['OK', 'DELETED'].indexOf(b.IDs) < 0);
+  if (!open.length) Logger.log('No open bookings waiting for IDs.');
+  open.forEach(b => Logger.log('%s · %s · %s\n%s', b.Ref, b.Name, b.Status, uploadLink_(b)));
+}
+
 /* ======================================================================
  * Web endpoints
  * ==================================================================== */
@@ -101,6 +126,7 @@ function doPost(e) {
   try {
     if (p.formType === 'booking') return json_(handleBooking_(p));
     if (p.formType === 'feedback') return json_(handleFeedback_(p));
+    if (p.formType === 'ids') return json_(handleIds_(p));
     return json_({ ok: false, error: 'unknown-form' });
   } catch (err) {
     console.error(err && err.stack || err);
@@ -111,7 +137,8 @@ function doPost(e) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.a === 'availability') return json_(availability_());
-  if (p.a === 'approve' || p.a === 'decline' || p.a === 'paid') {
+  if (p.a === 'upinfo') return json_(uploadInfo_(p.ref, p.k));
+  if (p.a === 'approve' || p.a === 'decline' || p.a === 'paid' || p.a === 'ids') {
     if (!verify_(p.a, p.ref, p.s)) return page_('Link not valid', '<p>This link is not valid. Please use the button from the latest RNR email.</p>');
     const b = findBooking_(p.ref);
     if (!b) return page_('Booking not found', '<p>No booking with reference ' + esc_(p.ref) + '.</p>');
@@ -149,7 +176,7 @@ function handleBooking_(p) {
       'Destination': clip_(p.destination, 80), 'Helmets': clip_(p.helmets, 4), 'Delivery': clip_(p.delivery, 10),
       'Notes': clip_(p.notes, 1000), 'Reservation': days * CFG.RES_PER_DAY, 'Source': 'Website'
     };
-    sheet_().appendRow(COLS.map(c => row[c] === undefined ? '' : row[c]));
+    appendBooking_(row);
     SpreadsheetApp.flush();
     notifyOwnerNew_(row);
     if (email) sendMail_(email, 'Booking request received — ' + ref,
@@ -166,7 +193,7 @@ function handleBooking_(p) {
 
 function handleFeedback_(p) {
   const sh = book_().getSheetByName(CFG.FEEDBACK_SHEET) || book_().insertSheet(CFG.FEEDBACK_SHEET);
-  sh.appendRow([new Date(), clip_(p.name, 80), clip_(p.rating, 2), clip_(p.bike, 80), clip_(p.message, 2000), clip_(p.consent, 3)]);
+  sh.appendRow([new Date(), clip_(p.name, 80), clip_(p.rating, 2), clip_(p.bike, 80), clip_(p.message, 2000), clip_(p.consent, 3)].map(safe_));
   alert_('⭐ New Feedback — RNR BIGBIKES', 'Rating: ' + clip_(p.rating, 2) + '/5\nName: ' + (clip_(p.name, 80) || '(anonymous)') +
     '\nBike: ' + (clip_(p.bike, 80) || '-') + '\nFeedback: ' + clip_(p.message, 2000) + '\nMay feature: ' + (clip_(p.consent, 3) || 'No'), [], true);
   return { ok: true };
@@ -207,6 +234,28 @@ function ownerPage_(action, b, sig) {
       '<label>Paid via<select id="via">' + opts + '</select></label>' +
       '<p class="hint">If paid via PayPal, the 5% fee is added to the invoice as a separate line.</p>' +
       '<button onclick="' + esc_(run('markPaid', 'val(\'type\'),val(\'amt\'),val(\'via\')'))+ '">💰 Mark paid &amp; send invoice</button>');
+  }
+  if (action === 'ids') {
+    const state = '<p>IDs: <b>' + esc_(b.IDs || 'not uploaded yet') + '</b>' +
+      (b['IDs uploaded at'] instanceof Date ? ' · uploaded ' + fmt_(b['IDs uploaded at']) : '') + '</p>';
+    const folder = liveIdFolder_(b);
+    if (!folder) return page_('IDs ' + b.Ref, info + state +
+      '<p>Customer\'s upload link (send on Messenger if needed):<br><a href="' + uploadLink_(b) + '">' + uploadLink_(b) + '</a></p>');
+    const files = [];
+    const it = folder.getFiles();
+    while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) files.push(f); }
+    files.sort((x, y) => x.getName() < y.getName() ? -1 : 1);
+    // Links open in Google Drive, which only lets the owner's Google account see the files.
+    const list = '<p class="hint">Files open in Google Drive — only the RNR Google account can see them. ' +
+      'In Telegram, tap ⋮ → Open in browser if Drive asks you to sign in.</p><ul>' +
+      files.map(f => '<li><a href="' + f.getUrl() + '" target="_blank">' + esc_(f.getName()) + '</a> (' + Math.ceil(f.getSize() / 1024) + ' KB)</li>').join('') +
+      '</ul><p><a href="' + folder.getUrl() + '" target="_blank">Open the whole folder</a></p>';
+    if (b.IDs !== 'UPLOADED') return page_('IDs ' + b.Ref, info + state + list);
+    return page_('Review IDs ' + b.Ref, info + state + list +
+      '<p class="hint">Check: driver\'s license is valid and matches the name; 2nd ID matches; proof of billing is recent.</p>' +
+      '<button onclick="' + esc_(run('idsOk', '0')) + '">✅ IDs OK</button>' +
+      '<label>Or ask the customer to upload again — reason (they will see this)<input id="why" placeholder="e.g. license photo is blurry, please retake"></label>' +
+      '<button class="no" onclick="' + esc_(run('idsAgain', 'val(\'why\')')) + '">↩️ Ask to upload again</button>');
   }
 }
 
@@ -275,20 +324,135 @@ function markPaid(ref, sig, type, amount, via) {
 
   const full = Number(b['Full total']) || 0;
   const balance = type === 'RESERVATION' && full ? Math.max(0, full - amt) : 0;
+  const needIds = ['OK', 'UPLOADED'].indexOf(b.IDs) < 0;
   if (b.Email) sendMail_(b.Email, 'Payment received — ' + b.Ref + ' (' + invNo + ')',
     '<p>Hi ' + esc_(first_(b.Name)) + ',</p><p>We received your payment of <b>' + peso_(amt + fee) + '</b> via ' + via +
     '. Your slot for <b>' + esc_(b.Bike) + '</b> (' + fmt_(b.Pickup) + ' to ' + fmt_(b.Return) + ') is locked in. Your invoice is attached.</p>' +
     (balance ? '<p>Balance due at pick-up: <b>' + peso_(balance) + '</b>.</p>' : '') +
-    '<p><b>Please prepare:</b> 2 valid IDs (one must be your driver\'s license) and 1 recent proof of billing. ' +
-    'Foreign riders: passport + driver\'s license or IDP + hotel/Airbnb booking. Bring the originals at pick-up. ' +
-    'The refundable security deposit is paid at pick-up.</p>' +
+    (needIds ?
+      '<p><b>Next step — upload your requirements:</b> 2 valid IDs (one must be your driver\'s license) and 1 recent proof of billing. ' +
+      'Foreign riders: passport + driver\'s license or IDP + hotel/Airbnb booking.</p>' +
+      button_('🪪 Upload your IDs securely', uploadLink_(b)) +
+      '<p style="color:#777;font-size:13px">Only our team can see your files, and they are deleted ' + CFG.ID_KEEP_MONTHS + ' months after your rental.</p>' : '') +
+    '<p>Bring the original IDs at pick-up. The refundable security deposit is paid at pick-up.</p>' +
     '<p>Need to reschedule? One free reschedule, subject to availability, within 7 days of your original date.</p>' + footer_(),
     [pdf]);
   alert_('💰 Paid ' + b.Ref + ' — ' + invNo, b.Name + ' · ' + b.Bike + '\n' + peso_(amt + fee) + ' via ' + via + ' (' + type.toLowerCase() + ')' +
-    (balance ? '\nBalance at pick-up: ' + peso_(balance) : '') + '\nPick-up: ' + fmt_(b.Pickup), [['📄 Invoice PDF', file.getUrl()]]);
+    (balance ? '\nBalance at pick-up: ' + peso_(balance) : '') + '\nPick-up: ' + fmt_(b.Pickup) +
+    (needIds ? '\nIDs: ' + (b.Email ? 'upload link emailed to the customer' : 'NO EMAIL — send the ID upload link on Messenger:\n' + uploadLink_(b)) : ''),
+    [['📄 Invoice PDF', file.getUrl()]]);
   return 'Marked ' + status + '. Invoice ' + invNo + (b.Email ? ' emailed to the customer.' : ' saved (no customer email — send it on Messenger).') +
-    '<br><br><a href="' + file.getUrl() + '" target="_blank">Open invoice PDF</a>';
+    '<br><br><a href="' + file.getUrl() + '" target="_blank">Open invoice PDF</a>' +
+    (needIds ? '<br><br>Customer\'s ID upload link' + (b.Email ? ' (already emailed)' : ' — send it on Messenger') + ':<br><a href="' + uploadLink_(b) + '">' + uploadLink_(b) + '</a>' : '');
 }
+
+/* ======================================================================
+ * ID upload (website upload.html → private Drive folder → owner review)
+ * ==================================================================== */
+
+/** What the upload page shows before the customer uploads (only with a valid link). */
+function uploadInfo_(ref, k) {
+  ref = clip_(ref, 20);
+  if (!verify_('upload', ref, k)) return { ok: false, error: 'link' };
+  const b = findBooking_(ref);
+  if (!b) return { ok: false, error: 'link' };
+  return {
+    ok: true, ref: b.Ref, first: first_(b.Name), bike: String(b.Bike || ''), pickup: fmt_(b.Pickup),
+    state: b.IDs === 'OK' ? 'verified' : (b.IDs === 'DELETED' || CFG.UPLOAD_OPEN.indexOf(b.Status) < 0 ? 'closed' :
+      (b.IDs === 'UPLOADED' ? 'received' : (b.IDs === 'REUPLOAD' ? 'again' : 'open'))),
+    reason: b.IDs === 'REUPLOAD' ? String(b['IDs note'] || '') : ''
+  };
+}
+
+/** Receives the files from upload.html. Each file arrives as a data: URL (photos already shrunk by the page). */
+function handleIds_(p) {
+  const ref = clip_(p.ref, 20);
+  if (!verify_('upload', ref, p.k)) return { ok: false, error: 'link' };
+  if (p.consent !== 'yes') return { ok: false, error: 'consent' };
+  const b = findBooking_(ref);
+  if (!b) return { ok: false, error: 'link' };
+  if (b.IDs === 'OK') return { ok: false, error: 'verified' };
+  if (b.IDs === 'DELETED' || CFG.UPLOAD_OPEN.indexOf(b.Status) < 0) return { ok: false, error: 'closed' };
+
+  const files = [];
+  for (let i = 0; i < ID_SLOTS.length; i++) {
+    const field = ID_SLOTS[i][0], label = ID_SLOTS[i][1], required = ID_SLOTS[i][2];
+    const blob = dataUrlBlob_(p[field]);
+    if (blob === null) { if (required) return { ok: false, error: 'missing', slot: field }; continue; }
+    if (blob === 'type') return { ok: false, error: 'type', slot: field };
+    if (blob === 'size') return { ok: false, error: 'size', slot: field };
+    const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' }[blob.getContentType()];
+    files.push(blob.setName(b.Ref + ' ' + (i + 1) + ' ' + label + '.' + ext));
+  }
+
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  let folder;
+  try {
+    folder = liveIdFolder_(b) || subFolder_(folder_(CFG.ID_FOLDER), b.Ref);
+    // A new upload replaces the earlier one (e.g. after "Ask to upload again").
+    const old = folder.getFiles();
+    while (old.hasNext()) old.next().setTrashed(true);
+    files.forEach(f => folder.createFile(f));
+    update_(b, { 'IDs': 'UPLOADED', 'IDs note': '', 'IDs folder': folder.getUrl(), 'IDs uploaded at': new Date() });
+  } finally { lock.releaseLock(); }
+
+  const review = actionUrl_('ids', b.Ref);
+  sendMail_(CFG.OWNER_EMAIL, '🪪 IDs uploaded — ' + b.Ref + ' ' + b.Name,
+    '<p><b>' + esc_(b.Name) + '</b> uploaded ' + files.length + ' file(s) for <b>' + esc_(b.Ref) + '</b> · ' + esc_(b.Bike) + ' · ' + fmt_(b.Pickup) + '.</p>' +
+    button_('🔍 Review IDs', review));
+  alert_('🪪 IDs uploaded — ' + b.Ref, b.Name + ' · ' + b.Bike + '\nPick-up: ' + fmt_(b.Pickup) + '\n' + files.length + ' file(s). Tap to review (files open only in the RNR Google account).',
+    [['🔍 Review IDs', review]]);
+  if (b.Email) sendMail_(b.Email, 'We received your IDs — ' + b.Ref,
+    '<p>Hi ' + esc_(first_(b.Name)) + ',</p><p>Thanks! We received your documents for <b>' + esc_(b.Ref) + '</b>. ' +
+    'We\'ll check them and let you know if anything else is needed.</p>' +
+    '<p>Please bring the original IDs at pick-up (' + fmt_(b.Pickup) + ').</p>' + footer_());
+  return { ok: true, count: files.length };
+}
+
+/** Owner: IDs are fine. */
+function idsOk(ref, sig) {
+  if (!verify_('ids', ref, sig)) throw new Error('Link not valid');
+  const b = findBooking_(ref);
+  if (!b || b.IDs !== 'UPLOADED') throw new Error('Nothing to review for this booking right now.');
+  update_(b, { 'IDs': 'OK' });
+  alert_('✅ IDs OK — ' + b.Ref, b.Name + ' · ' + b.Bike + ' · ' + fmt_(b.Pickup), []);
+  if (b.Email) sendMail_(b.Email, 'Documents verified — ' + b.Ref,
+    '<p>Hi ' + esc_(first_(b.Name)) + ',</p><p>Your documents for <b>' + esc_(b.Ref) + '</b> are verified ✅. ' +
+    'See you at pick-up on ' + fmt_(b.Pickup) + '! Please bring the original IDs and the security deposit.</p>' + footer_());
+  return 'Marked IDs OK.' + (b.Email ? ' The customer was emailed.' : '');
+}
+
+/** Owner: ask the customer to upload again (blurry photo, wrong document...). */
+function idsAgain(ref, sig, reason) {
+  if (!verify_('ids', ref, sig)) throw new Error('Link not valid');
+  const b = findBooking_(ref);
+  if (!b || b.IDs !== 'UPLOADED') throw new Error('Nothing to review for this booking right now.');
+  reason = clip_(reason, 300);
+  update_(b, { 'IDs': 'REUPLOAD', 'IDs note': reason });
+  const link = uploadLink_(b);
+  alert_('↩️ IDs: asked to upload again — ' + b.Ref, b.Name + (reason ? '\nReason: ' + reason : ''), []);
+  if (b.Email) sendMail_(b.Email, 'Please upload your IDs again — ' + b.Ref,
+    '<p>Hi ' + esc_(first_(b.Name)) + ',</p><p>We need a clearer copy of your documents for <b>' + esc_(b.Ref) + '</b>.' +
+    (reason ? '</p><p><b>' + esc_(reason) + '</b>' : '') + '</p>' + button_('🪪 Upload again', link) + footer_());
+  return 'Asked to upload again.' + (b.Email ? ' The customer was emailed.' : ' No customer email — send this link on Messenger:') +
+    '<br><br><a href="' + link + '">' + link + '</a>';
+}
+
+/** Daily: move ID files to Drive Trash ID_KEEP_MONTHS after the return date (Drive empties Trash after 30 days). */
+function purgeOldIds() {
+  const now = new Date();
+  bookings_().forEach(b => {
+    if (!b['IDs folder'] || b.IDs === 'DELETED') return;
+    const end = b.Return instanceof Date ? b.Return : (b['IDs uploaded at'] instanceof Date ? b['IDs uploaded at'] : null);
+    if (!end || keepUntil_(end) > now) return;
+    try {
+      const folder = idFolderOf_(b);
+      if (folder) folder.setTrashed(true);
+      update_(b, { 'IDs': 'DELETED', 'IDs folder': '', 'IDs deleted at': now });
+    } catch (e) { console.error('purgeOldIds ' + b.Ref + ': ' + e); }   // tries again tomorrow
+  });
+}
+function keepUntil_(end) { const d = new Date(end.getTime()); d.setMonth(d.getMonth() + CFG.ID_KEEP_MONTHS); return d; }
 
 /* ======================================================================
  * Hourly: release unpaid slots after 24 hours
@@ -381,15 +545,36 @@ function bookings_() {
     head.forEach((h, j) => { o[h] = v[j]; });
     o.Status = String(o.Status || '').trim().toUpperCase();
     o.Pickup = toDate_(o.Pickup); o.Return = toDate_(o.Return);
+    o.IDs = String(o.IDs || '').trim().toUpperCase();
+    // Older rows: the sheet turned 09171234567 into the number 9171234567 — put the 0 back.
+    if (typeof o.Contact === 'number') { const c = String(o.Contact); o.Contact = /^9\d{9}$/.test(c) ? '0' + c : c; }
     return o;
   }).filter(o => o.Ref || o.Bike || o.BikeId);
 }
 function findBooking_(ref) { return bookings_().filter(r => String(r.Ref) === String(ref))[0] || null; }
 function update_(b, values) {
   const sh = sheet_();
-  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
-  Object.keys(values).forEach(k => { const c = head.indexOf(k); if (c >= 0) sh.getRange(b._row, c + 1).setValue(values[k]); b[k] = values[k]; });
+  const head = ensureCols_(sh);
+  Object.keys(values).forEach(k => { const c = head.indexOf(k); if (c >= 0) sh.getRange(b._row, c + 1).setValue(safe_(values[k])); b[k] = values[k]; });
 }
+function appendBooking_(row) {
+  const sh = sheet_();
+  const head = ensureCols_(sh);
+  sh.appendRow(head.map(h => row[h] === undefined ? '' : safe_(row[h])));
+}
+/** Adds any missing columns (from COLS) to the right of the header row. Returns the header. */
+function ensureCols_(sh) {
+  const head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(String);
+  const missing = COLS.filter(c => head.indexOf(c) < 0);
+  if (missing.length) {
+    sh.getRange(1, head.length + 1, 1, missing.length).setValues([missing])
+      .setFontWeight('bold').setBackground('#0c0c0e').setFontColor('#1fd9ff');
+    return head.concat(missing);
+  }
+  return head;
+}
+/** Text is saved as plain text: keeps the 0 in 0917…, keeps +63…, and never runs "=…" as a formula. */
+function safe_(v) { return typeof v === 'string' && v !== '' ? "'" + v : v; }
 
 function isBlocking_(r) { return CFG.BLOCKING.indexOf(r.Status) >= 0; }
 function sameBike_(r, id, name) {
@@ -458,7 +643,32 @@ function actionUrl_(action, ref) { return ScriptApp.getService().getUrl() + '?a=
 
 function folder_(name) {
   const it = DriveApp.getFoldersByName(name);
-  return it.hasNext() ? it.next() : DriveApp.createFolder(name);
+  while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) return f; }
+  return DriveApp.createFolder(name);
+}
+function subFolder_(parent, name) {
+  const it = parent.getFoldersByName(name);
+  while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) return f; }
+  return parent.createFolder(name);
+}
+function idFolderOf_(b) {
+  const id = (String(b['IDs folder'] || '').match(/folders\/([\w-]+)/) || [])[1];
+  return id ? DriveApp.getFolderById(id) : null;
+}
+function liveIdFolder_(b) { try { const f = idFolderOf_(b); return f && !f.isTrashed() ? f : null; } catch (e) { return null; } }
+function uploadLink_(b) { return siteUrl_() + '/upload.html?ref=' + encodeURIComponent(b.Ref) + '&k=' + sign_('upload', b.Ref); }
+/** data:image/jpeg;base64,… → Blob. Returns null (empty), 'type' (not JPG/PNG/PDF) or 'size' (too big). */
+function dataUrlBlob_(s) {
+  s = String(s || '');
+  if (!s) return null;
+  const m = s.match(/^data:(image\/jpeg|image\/png|application\/pdf);base64,([A-Za-z0-9+/=\s]+)$/);
+  if (!m) return 'type';
+  if (m[2].length * 0.75 > CFG.ID_MAX_MB * 1048576) return 'size';
+  const bytes = Utilities.base64Decode(m[2].replace(/\s/g, ''));
+  const head = bytes.slice(0, 4).map(x => x & 255);   // check the file really is what it says
+  const ok = m[1] === 'image/jpeg' ? head[0] === 0xFF && head[1] === 0xD8 :
+    m[1] === 'image/png' ? head[0] === 0x89 && head[1] === 0x50 : String.fromCharCode.apply(null, head) === '%PDF';
+  return ok ? Utilities.newBlob(bytes, m[1]) : 'type';
 }
 function img_(url) {
   try {
@@ -530,8 +740,9 @@ function page_(title, body) {
     '.hint{color:#a6a9b4;font-size:14px;margin:4px 0}#out{margin-top:20px;padding:14px;border-radius:10px;background:#15161b;display:none}a{color:#1fd9ff;word-break:break-all}</style></head>' +
     '<body><main><h1>' + esc_(title) + '</h1>' + body + '<div id="out"></div></main><script>' +
     'function val(id){var e=document.getElementById(id);return e?e.value:""}' +
-    'function go(call){var b=document.querySelector("button");if(b){b.disabled=true;b.textContent="Working…"}var o=document.getElementById("out");' +
-    'call(google.script.run.withSuccessHandler(function(m){o.style.display="block";o.innerHTML=m;if(b)b.style.display="none"}).withFailureHandler(function(e){o.style.display="block";o.textContent="Error: "+e.message;if(b){b.disabled=false;b.textContent="Try again"}}))}' +
+    'function go(call){var all=[].slice.call(document.querySelectorAll("button")),a=document.activeElement,b=a&&a.tagName==="BUTTON"?a:all[0],t=b?b.textContent:"";' +
+    'all.forEach(function(x){x.disabled=true});if(b)b.textContent="Working…";var o=document.getElementById("out");' +
+    'call(google.script.run.withSuccessHandler(function(m){o.style.display="block";o.innerHTML=m;all.forEach(function(x){x.style.display="none"})}).withFailureHandler(function(e){o.style.display="block";o.textContent="Error: "+e.message;all.forEach(function(x){x.disabled=false});if(b)b.textContent=t}))}' +
     '</script></body></html>';
   return HtmlService.createHtmlOutput(html).setTitle(title).addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }

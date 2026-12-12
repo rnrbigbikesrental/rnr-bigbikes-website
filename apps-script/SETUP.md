@@ -78,12 +78,39 @@ Claude connects the preview to the new URL. Then:
 
 ---
 
+## Update: ID uploads (about 5 minutes)
+Do this when Claude says a new version of the script is ready. The website address stays the same.
+
+1. Open **Extensions → Apps Script** → **Code.gs**.
+2. Open https://raw.githubusercontent.com/rnrbigbikesrental/rnr-bigbikes-website/site-restructure/apps-script/Code.gs
+   → **Cmd+A**, copy → in Code.gs select everything, delete, paste → **Save**.
+3. Choose **setup** in the dropdown → **Run**. Google asks for permission again (Drive is now used for IDs):
+   **Review permissions → your account → Advanced → Go to … (unsafe) → Allow**.
+   - This adds a Drive folder **RNR Customer IDs** and a daily check that deletes old ID files.
+   - New columns appear on the right of **RNR Bookings**: `IDs`, `IDs note`, `IDs folder`, `IDs uploaded at`, `IDs deleted at`.
+4. **Deploy → Manage deployments** → click the pencil ✏️ on *RNR booking automation* →
+   **Version: New version** → **Deploy**. (Do *not* use "New deployment" — that would change the address.)
+5. Test: choose **uploadLinks** in the dropdown → **Run**. The log shows an upload link for each paid booking
+   that has no IDs yet. Open the RNR-1001 link and upload any 3 photos.
+
+**How it works**
+- After **Mark paid**, the customer's email has an **Upload your IDs** button
+  (no email? the Telegram message shows the link to send on Messenger).
+- Their files go to **Drive → RNR Customer IDs → (booking ref)**. The folder is private: only this Google account can open it.
+- Telegram/email: **🪪 IDs uploaded** → tap **Review IDs** → open the files (they open in Google Drive) →
+  **✅ IDs OK**, or type a reason and **↩️ Ask to upload again** (the customer gets a new email).
+- Every day the script moves ID folders to Drive Trash **6 months after the return date**,
+  and writes the date in `IDs deleted at`. Drive empties the Trash after 30 days.
+
+---
+
 ### Everyday use
 - **New booking (email or Telegram)** → tap **Approve** (enter the full total) or **Decline**.
 - **Payment arrives** → tap **Mark paid** in the "waiting for payment" email or Telegram message → invoice goes out automatically.
 - **Messenger / phone / walk-in bookings, maintenance**: add a row in **RNR Bookings** with Bike, Pickup, Return and Status
   `BOOKED` or `MAINTENANCE` (until the staff form is ready). Cancel by setting Status to `CANCELLED`.
 - Unpaid after 24 hours → released automatically, and both of you get an email.
+- **IDs uploaded** → tap **Review IDs** → **IDs OK** or **Ask to upload again**. The `IDs` column shows `UPLOADED`, `OK`, `REUPLOAD` or `DELETED`.
 
 ### Statuses
 `REQUESTED` → `APPROVED` (on hold, 24h) → `PAID-RESERVATION` / `PAID-FULL` → `DONE`

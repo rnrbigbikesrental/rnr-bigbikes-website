@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upload Your Requirements | RNR BIGBIKES RENTAL</title>
+<meta name="description" content="Secure upload of rental requirements for confirmed RNR BIGBIKES RENTAL bookings.">
+<!-- Private page: reached only from the link we send after payment. No ads/analytics scripts on this page. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="index.html" style="text-decoration:none">
+        <img class="logo-slot" src="assets/logo.jpg" alt="RnR Big Bikes Rental logo">
+        <div><b>RNR BIGBIKES</b><span>Rental &middot; Philippines</span></div>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="index.html">Home</a>
+        <a href="fleet.html">Fleet</a>
+        <a href="rates.html">Rates &amp; Booking</a>
+        <a href="gallery.html">Rides &amp; Gallery</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="nav-cta">
+        <a href="rates.html#booking" class="btn">Book Now</a>
+        <button class="menu-btn" id="menuBtn" aria-label="Menu">&#9776;</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <div class="crumb"><a href="index.html">Home</a> / Upload Requirements</div>
+    <h1>Upload Your Requirements</h1>
+    <p>Send us clear photos of your IDs before pick-up, so your release is quick. <strong style="color:var(--cyan-bright)">Only our team can see them</strong>, and they are deleted 6 months after your rental.</p>
+  </div>
+</section>
+
+<section class="block" style="background:var(--ink);padding-top:36px">
+  <div class="wrap pay-wrap">
+
+    <!-- Booking (filled from the link) -->
+    <div class="pay-card">
+      <div class="pay-step"><span>1</span> Your Booking</div>
+      <div class="pay-sum" style="margin-bottom:0">
+        <div><div class="k">Reference</div><div class="v" id="sRef">&mdash;</div></div>
+        <div><div class="k">Bike</div><div class="v" id="sBike">&mdash;</div></div>
+        <div><div class="k">Pick-up</div><div class="v" id="sPick">&mdash;</div></div>
+      </div>
+      <div class="callout warn up-note" id="stateNote" style="display:none;margin-top:16px"><p id="stateText"></p></div>
+    </div>
+
+    <div id="formArea">
+      <!-- Files -->
+      <div class="pay-card">
+        <div class="pay-step"><span>2</span> Add Your Documents</div>
+        <p class="form-note" style="margin:0 0 6px">Take a photo or choose a file (JPG, PNG or PDF). Lay the ID flat, in good light, with all 4 corners showing and no glare.</p>
+        <div id="slots"></div>
+      </div>
+
+      <!-- Consent + send -->
+      <div class="pay-card">
+        <div class="pay-step"><span>3</span> Send Securely</div>
+        <label class="pay-agree"><input type="checkbox" id="agree"> I agree that RNR BIGBIKES RENTAL keeps these files privately to verify my identity for this rental, and deletes them 6 months after my rental ends, as explained in the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</label>
+        <button class="btn" id="sendBtn" type="button" style="margin-top:18px;width:100%;border:0;cursor:pointer">Upload Securely</button>
+        <p class="form-note" id="sendMsg" role="status" aria-live="polite"></p>
+        <p class="form-note">Please still bring the <b>original</b> IDs at pick-up. Problems uploading? Send the photos on <a href="https://m.me/BestBigbikeRental" target="_blank" rel="noopener" style="color:var(--rev)">Messenger</a> or text 0994 969 1188.</p>
+      </div>
+    </div>
+
+    <div class="pay-card up-done" id="doneCard" style="display:none">
+      <div class="up-check">&#10003;</div>
+      <h2 class="up-done-h" id="doneTitle">Files received!</h2>
+      <p id="doneText">Thank you. We'll check your documents and message you if anything else is needed. See you at pick-up &mdash; please bring the original IDs.</p>
+      <a class="btn outline sm" href="index.html">Back to Home</a>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand"><b>RNR BIGBIKES RENTAL</b><br><span>First In Industry &middot; #1 Trusted &middot; Quezon City</span></div>
+      <div class="copyright">
+        <a href="fleet.html" style="color:var(--rev)">Fleet</a> &middot;
+        <a href="rates.html" style="color:var(--rev)">Rates &amp; Booking</a> &middot;
+        <a href="gallery.html" style="color:var(--rev)">Rides &amp; Gallery</a> &middot;
+        <a href="about.html" style="color:var(--rev)">About</a> &middot;
+        <a href="contact.html" style="color:var(--rev)">Contact</a><br>
+        <a href="policies.html" style="color:var(--rev)">Rental Policies</a> &middot;
+        <a href="privacy.html" style="color:var(--rev)">Privacy Policy</a><br>
+        &copy; <span id="yr"></span> RNR BIGBIKES RENTAL. All rights reserved.
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- Only the form helper (no Meta Pixel / analytics on this page, for privacy) -->
+<script src="assets/forms.js"></script>
+<script>
+/* What we ask for. Required slots must be filled before sending. */
+var SLOTS = [
+  { id:'f1', title:"Driver's license", req:true,  hint:"Front side, clear and readable. Foreign riders: your home license or International Driving Permit." },
+  { id:'f2', title:'Second valid ID',  req:true,  hint:"Passport, PhilSys national ID, UMID, SSS, PRC, postal or voter's ID. Foreign riders: passport photo page." },
+  { id:'f3', title:'Proof of billing', req:true,  hint:"Recent water, electricity or internet bill. Foreign riders: hotel or Airbnb booking. Photo, screenshot or PDF." },
+  { id:'f4', title:'Anything else',    req:false, hint:"Optional — e.g. the back of your license, or another ID." }
+];
+var MAX_SIDE = 1800, PDF_MAX = 5 * 1048576;
+
+(function(){
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  var mb = document.getElementById('menuBtn'), nl = document.getElementById('navLinks');
+  mb.addEventListener('click', function(){ nl.classList.toggle('open'); });
+
+  var q = new URLSearchParams(location.search);
+  var ref = (q.get('ref') || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 20);
+  var key = (q.get('k') || '').replace(/[^A-Fa-f0-9]/g, '').slice(0, 64);
+  var ready = {};   // slot id -> data URL
+  var $ = function(id){ return document.getElementById(id); };
+
+  $('sRef').textContent = ref || '—';
+
+  function note(text, ok){
+    $('stateNote').style.display = text ? '' : 'none';
+    $('stateNote').className = 'callout up-note' + (ok ? '' : ' warn');
+    $('stateText').textContent = text || '';
+  }
+  function closeForm(title, text){
+    $('formArea').style.display = 'none';
+    $('doneCard').style.display = '';
+    $('doneTitle').textContent = title; $('doneText').textContent = text;
+  }
+  function badLink(){
+    $('formArea').style.display = 'none';
+    note("This upload link isn't valid. Please use the button in your latest RNR email, or message us on Messenger and we'll send a new one.");
+  }
+
+  // ----- build the file slots -----
+  var box = $('slots');
+  SLOTS.forEach(function(s){
+    var row = document.createElement('div');
+    row.className = 'up-slot'; row.id = 'row-' + s.id;
+    row.innerHTML =
+      '<div class="up-prev" id="pv-' + s.id + '">&#128247;</div>' +
+      '<div><h4>' + s.title + (s.req ? ' <span class="req">*</span>' : '') + '</h4>' +
+      '<p>' + s.hint + '</p>' +
+      '<label class="btn outline sm up-pick">Choose photo / file' +
+      '<input type="file" id="in-' + s.id + '" accept="image/*,application/pdf"></label>' +
+      '<span class="up-st" id="st-' + s.id + '"></span></div>';
+    box.appendChild(row);
+    $('in-' + s.id).addEventListener('change', function(e){ pick(s, e.target.files && e.target.files[0]); });
+  });
+
+  function status(s, text, cls){ var el = $('st-' + s.id); el.textContent = text; el.className = 'up-st ' + (cls || ''); }
+
+  function pick(s, file){
+    delete ready[s.id];
+    var pv = $('pv-' + s.id);
+    if(!file){ pv.innerHTML = '&#128247;'; status(s, ''); return; }
+    status(s, 'Preparing…');
+    shrink(file).then(function(dataUrl){
+      ready[s.id] = dataUrl;
+      if(dataUrl.indexOf('data:application/pdf') === 0){ pv.innerHTML = '<span class="up-pdf">PDF</span>'; }
+      else { pv.innerHTML = ''; var im = new Image(); im.alt = s.title + ' preview'; im.src = dataUrl; pv.appendChild(im); }
+      status(s, '✓ Ready (' + Math.ceil(dataUrl.length * 0.75 / 1024) + ' KB)', 'ok');
+      $('sendMsg').textContent = '';
+    }).catch(function(why){
+      pv.innerHTML = '&#9888;';
+      status(s, why === 'big' ? 'PDF is too large (max 5 MB). Try a photo or screenshot instead.' :
+        "Can't read this file. Please use a JPG/PNG photo, a screenshot, or a PDF.", 'err');
+    });
+  }
+
+  // Photos are shrunk on the phone before sending (faster upload, smaller files).
+  function shrink(file){
+    return new Promise(function(resolve, reject){
+      if(file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')){
+        if(file.size > PDF_MAX) return reject('big');
+        var fr = new FileReader();
+        fr.onload = function(){ resolve(String(fr.result).replace(/^data:[^;,]*;/, 'data:application/pdf;')); };
+        fr.onerror = function(){ reject('read'); };
+        return fr.readAsDataURL(file);
+      }
+      if(file.type && file.type.indexOf('image/') !== 0) return reject('type');
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function(){
+        var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, MAX_SIDE / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject('type'); };
+      img.src = url;
+    });
+  }
+
+  // ----- send -----
+  var ERR = {
+    link: "This upload link isn't valid anymore. Please use the button in your latest RNR email, or message us.",
+    consent: 'Please tick the box to agree before uploading.',
+    type: 'One of the files could not be read. Please choose a JPG/PNG photo or a PDF.',
+    size: 'One of the files is too large. Please choose a smaller photo or file.',
+    missing: 'Please add all the required documents (marked *).'
+  };
+  $('sendBtn').addEventListener('click', function(){
+    var msg = $('sendMsg'), btn = this;
+    var missing = SLOTS.filter(function(s){ return s.req && !ready[s.id]; });
+    if(missing.length){
+      msg.textContent = 'Please add: ' + missing.map(function(s){ return s.title; }).join(', ') + '.';
+      $('row-' + missing[0].id).scrollIntoView({ behavior:'smooth', block:'center' });
+      return;
+    }
+    if(!$('agree').checked){ msg.textContent = ERR.consent; return; }
+    if(!window.RNR_BOOKING_API){ msg.textContent = 'Uploading is not available right now. Please send the photos on Messenger.'; return; }
+    var data = { formType:'ids', ref:ref, k:key, consent:'yes' };
+    SLOTS.forEach(function(s){ if(ready[s.id]) data[s.id] = ready[s.id]; });
+    btn.disabled = true; btn.textContent = 'Uploading… please keep this page open';
+    msg.textContent = '';
+    postJSON(data, function(sent, res){
+      btn.disabled = false; btn.textContent = 'Upload Securely';
+      if(sent && res && res.ok){ closeForm('Files received!', "Thank you. We'll check your documents and message you if anything else is needed. See you at pick-up — please bring the original IDs."); window.scrollTo(0, 0); return; }
+      if(sent && res && res.error === 'verified'){ closeForm('Already verified ✅', 'Your documents for this booking are already verified. Nothing else to upload.'); return; }
+      if(sent && res && res.error === 'closed'){ closeForm('Upload closed', 'This booking is no longer open for uploads. Please message us if you need help.'); return; }
+      if(sent && res && res.error === 'link'){ badLink(); return; }
+      msg.textContent = (sent && res && ERR[res.error]) || "Upload didn't go through. Please check your internet and try again. If it keeps failing, send the photos on Messenger.";
+    });
+  });
+
+  // ----- check the link and show the booking -----
+  if(!ref || !key){ badLink(); return; }
+  if(!window.RNR_BOOKING_API) return;
+  fetch(RNR_BOOKING_API + '?a=upinfo&ref=' + encodeURIComponent(ref) + '&k=' + encodeURIComponent(key))
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(!j || !j.ok){ if(j && j.error === 'link') badLink(); return; }
+      $('sRef').textContent = j.ref; $('sBike').textContent = j.bike || '—'; $('sPick').textContent = j.pickup || '—';
+      if(j.state === 'verified') return closeForm('Already verified ✅', 'Hi ' + j.first + '! Your documents for this booking are already verified. See you at pick-up.');
+      if(j.state === 'closed') return closeForm('Upload closed', 'This booking is no longer open for uploads. Please message us if you need help.');
+      if(j.state === 'again') note('Hi ' + j.first + ', please upload your documents again.' + (j.reason ? ' Reason: ' + j.reason : ''));
+      else if(j.state === 'received') note('We already received your files. Uploading again will replace them.', true);
+    })
+    .catch(function(){ /* offline or slow: the form still works */ });
+})();
+</script>
+</body>
+</html>
