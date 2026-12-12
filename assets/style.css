@@ -649,3 +649,4 @@
 .up-done-h{font-family:var(--display);font-size:2rem;letter-spacing:.03em;margin:0 0 8px}
 .up-done p{color:var(--bone);margin:0 auto 18px;max-width:520px}
 @media(max-width:520px){.up-slot{grid-template-columns:76px minmax(0,1fr);gap:12px}.up-prev{width:76px;height:60px}}
+.policy-block[id]{scroll-margin-top:96px}
