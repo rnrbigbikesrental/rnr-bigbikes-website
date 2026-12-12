@@ -10,9 +10,15 @@
  *  - Gives the website the booked dates (no names) for the Schedule page.
  *  - Saves website feedback.
  *
+ *  - Alerts the owner by email AND Telegram (and SMS via Semaphore, if a key is set).
+ *
  * Setup: see apps-script/SETUP.md. Run `setup` once after pasting this file.
- * Nothing secret is written in this file: the signing key is created by `setup`
- * and kept in Project Settings → Script properties.
+ * Nothing secret is written in this file. Keys live in Project Settings → Script properties:
+ *   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID   (Telegram group alerts)
+ *   SEMAPHORE_API_KEY, SMS_TO              (optional SMS alerts)
+ *   SIGNATURE_FILE_ID                      (optional invoice signature)
+ *   SITE_URL                               (optional, while testing on a preview)
+ *   SECRET, NEXT_REF, NEXT_INVOICE         (created by setup)
  */
 
 const CFG = {
@@ -77,8 +83,14 @@ function setup() {
   // Touch Gmail + external fetch so Google asks for all permissions now, not later.
   MailApp.getRemainingDailyQuota();
   try { UrlFetchApp.fetch(siteUrl_() + '/robots.txt', { muteHttpExceptions: true }); } catch (e) {}
-  Logger.log('Setup done. Sheets: "%s", "%s". Next ref RNR-%s, next invoice %s.',
-    CFG.BOOKINGS_SHEET, CFG.FEEDBACK_SHEET, props.getProperty('NEXT_REF'), invoiceNo_(Number(props.getProperty('NEXT_INVOICE'))));
+  Logger.log('Setup done. Sheets: "%s", "%s". Next ref RNR-%s, next invoice %s. Telegram alerts: %s.',
+    CFG.BOOKINGS_SHEET, CFG.FEEDBACK_SHEET, props.getProperty('NEXT_REF'), invoiceNo_(Number(props.getProperty('NEXT_INVOICE'))),
+    props.getProperty('TELEGRAM_BOT_TOKEN') && props.getProperty('TELEGRAM_CHAT_ID') ? 'ON' : 'OFF — add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in Script properties');
+}
+
+/** Run from the editor to check that email + Telegram alerts arrive. */
+function testAlert() {
+  alert_('🔔 RNR TEST ALERT', 'Kung nakita mo ito sa Telegram group at/o email, gumagana na ang alerts! 🏍️', [], true);
 }
 
 /* ======================================================================
@@ -155,6 +167,8 @@ function handleBooking_(p) {
 function handleFeedback_(p) {
   const sh = book_().getSheetByName(CFG.FEEDBACK_SHEET) || book_().insertSheet(CFG.FEEDBACK_SHEET);
   sh.appendRow([new Date(), clip_(p.name, 80), clip_(p.rating, 2), clip_(p.bike, 80), clip_(p.message, 2000), clip_(p.consent, 3)]);
+  alert_('⭐ New Feedback — RNR BIGBIKES', 'Rating: ' + clip_(p.rating, 2) + '/5\nName: ' + (clip_(p.name, 80) || '(anonymous)') +
+    '\nBike: ' + (clip_(p.bike, 80) || '-') + '\nFeedback: ' + clip_(p.message, 2000) + '\nMay feature: ' + (clip_(p.consent, 3) || 'No'), [], true);
   return { ok: true };
 }
 
@@ -218,6 +232,8 @@ function approveBooking(ref, sig, full, res) {
     '<p>Payment link sent to ' + esc_(b.Email || '(no email — send the link below by Messenger)') + '.</p>' +
     '<p>Pay link: <a href="' + link + '">' + link + '</a></p>' +
     '<p>When the payment arrives:</p>' + button_('💰 Mark paid & send invoice', actionUrl_('paid', b.Ref)));
+  alert_('✅ Approved ' + b.Ref + ' — waiting for payment', b.Name + ' · ' + b.Bike + '\nPay by: ' + fmt_(payBy) +
+    (b.Email ? '' : '\nNo email — send this pay link on Messenger:\n' + link), [['💰 Mark paid & send invoice', actionUrl_('paid', b.Ref)]]);
   return 'Approved. ' + (b.Email ? 'Payment link emailed to the customer.' : 'No customer email — copy this link and send it on Messenger:') +
     '<br><br><a href="' + link + '">' + link + '</a><br><br>You\'ll get an email with the "Mark paid" button.';
 }
@@ -228,6 +244,7 @@ function declineBooking(ref, sig, reason) {
   const b = findBooking_(ref);
   if (!b || b.Status !== 'REQUESTED') throw new Error('This booking can no longer be declined here.');
   update_(b, { 'Status': 'DECLINED', 'Staff notes': clip_(reason, 300) });
+  alert_('❌ Declined ' + b.Ref, b.Name + ' · ' + b.Bike + (reason ? '\nReason: ' + clip_(reason, 300) : ''), []);
   if (b.Email) sendMail_(b.Email, 'About your booking request — ' + b.Ref,
     '<p>Hi ' + esc_(first_(b.Name)) + ',</p><p>Sorry — we can\'t confirm <b>' + esc_(b.Bike) + '</b> for ' + fmt_(b.Pickup) + ' to ' + fmt_(b.Return) + '.' +
     (reason ? ' ' + esc_(clip_(reason, 300)) : '') + '</p>' +
@@ -267,6 +284,8 @@ function markPaid(ref, sig, type, amount, via) {
     'The refundable security deposit is paid at pick-up.</p>' +
     '<p>Need to reschedule? One free reschedule, subject to availability, within 7 days of your original date.</p>' + footer_(),
     [pdf]);
+  alert_('💰 Paid ' + b.Ref + ' — ' + invNo, b.Name + ' · ' + b.Bike + '\n' + peso_(amt + fee) + ' via ' + via + ' (' + type.toLowerCase() + ')' +
+    (balance ? '\nBalance at pick-up: ' + peso_(balance) : '') + '\nPick-up: ' + fmt_(b.Pickup), [['📄 Invoice PDF', file.getUrl()]]);
   return 'Marked ' + status + '. Invoice ' + invNo + (b.Email ? ' emailed to the customer.' : ' saved (no customer email — send it on Messenger).') +
     '<br><br><a href="' + file.getUrl() + '" target="_blank">Open invoice PDF</a>';
 }
@@ -283,6 +302,7 @@ function releaseExpired() {
       ' hours, so the slot was released. If you still want to ride, message us — we\'ll check if it\'s still free.</p>' + footer_());
     sendMail_(CFG.OWNER_EMAIL, 'Released (unpaid) — ' + b.Ref, '<p>' + esc_(b.Name) + ' · ' + esc_(b.Bike) + ' · ' + fmt_(b.Pickup) +
       '</p><p>If they pay late, you can still use:</p>' + button_('💰 Mark paid & send invoice', actionUrl_('paid', b.Ref)));
+    alert_('⌛ Released (unpaid 24h) — ' + b.Ref, b.Name + ' · ' + b.Bike + ' · ' + fmt_(b.Pickup), [['💰 Paid late? Mark paid', actionUrl_('paid', b.Ref)]]);
   });
 }
 
@@ -469,6 +489,35 @@ function notifyOwnerNew_(r) {
     '<table cellpadding="6" style="border-collapse:collapse">' + rows.map(x => '<tr><td style="color:#777">' + x[0] + '</td><td><b>' + esc_(x[1]) + '</b></td></tr>').join('') + '</table>' +
     '<p>The bike was free on these dates when the request came in.</p>' +
     button_('✅ Approve', actionUrl_('approve', r.Ref)) + button_('❌ Decline', actionUrl_('decline', r.Ref), '#ff9a85'));
+  alert_('🏍️ NEW BOOKING ' + r.Ref + ' — ' + r.Name,
+    rows.filter(x => x[1] !== '' && x[1] != null).map(x => x[0] + ': ' + x[1]).join('\n'),
+    [['✅ Approve', actionUrl_('approve', r.Ref)], ['❌ Decline', actionUrl_('decline', r.Ref)]], false, true);
+}
+
+/**
+ * Team alerts: Telegram group (with tap buttons) + optional SMS.
+ * withEmail: also send a plain email (used where no HTML email is sent already).
+ * sms: also send an SMS (only for new bookings, if a Semaphore key is set).
+ */
+function alert_(title, text, buttons, withEmail, sms) {
+  const props = PropertiesService.getScriptProperties();
+  if (withEmail) { try { MailApp.sendEmail(CFG.OWNER_EMAIL, title, text); } catch (e) { console.error(e); } }
+  const token = props.getProperty('TELEGRAM_BOT_TOKEN'), chat = props.getProperty('TELEGRAM_CHAT_ID');
+  if (token && chat) {
+    try {
+      const body = { chat_id: chat, text: (title + '\n\n' + text).slice(0, 4000), disable_web_page_preview: true };
+      if (buttons && buttons.length) body.reply_markup = { inline_keyboard: buttons.map(b => [{ text: b[0], url: b[1] }]) };
+      UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendMessage',
+        { method: 'post', contentType: 'application/json', payload: JSON.stringify(body), muteHttpExceptions: true });
+    } catch (e) { console.error(e); }
+  }
+  const key = props.getProperty('SEMAPHORE_API_KEY'), to = props.getProperty('SMS_TO');
+  if (sms && key && to) {
+    try {
+      UrlFetchApp.fetch('https://api.semaphore.co/api/v4/messages',
+        { method: 'post', payload: { apikey: key, number: to, message: title }, muteHttpExceptions: true });
+    } catch (e) { console.error(e); }
+  }
 }
 
 function json_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
