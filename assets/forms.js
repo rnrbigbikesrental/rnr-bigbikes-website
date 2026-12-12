@@ -15,7 +15,7 @@ var RNR_SHEET_ENDPOINT = "https://script.google.com/macros/s/AKfycbw2zlpzKw0t0oj
 /* ===== Smart booking (RNR booking automation script) =====
    Paste the NEW web app /exec URL from apps-script/SETUP.md here.
    While empty, the site keeps using the old sheet address above (no availability check, no reference no.). */
-var RNR_BOOKING_API = "";
+var RNR_BOOKING_API = "https://script.google.com/macros/s/AKfycbwoLK9kpC9ieU6bD4Wh_6-hx7Td_lVzV2QTerESRdTZEAjxwiWyEQQv8LeWZNLfonOXNA/exec";
 
 /* Sends to the smart booking script and reads its answer: done(ok, json) */
 function postJSON(data, done){
