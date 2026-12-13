@@ -276,6 +276,7 @@ var h=location.hash.slice(1);if(m[h])location.replace(m[h]+'.html#'+h);})();
     </div>
     <div class="form-result" id="fbResult" style="display:none">
       🙏 <strong>Salamat!</strong> Na-receive na namin ang feedback mo. We really appreciate it!
+      <p id="fbVoucherNote" style="display:none;margin:10px 0 0">🎟️ If this was your first rental with us, your <b>30% voucher</b> is on its way to your email.</p>
       <div style="margin-top:14px">
         <p style="color:var(--smoke);font-size:.9rem;margin:0 0 10px">Loved your ride? Make it public and help other riders find us:</p>
         <a class="btn fb" href="https://www.facebook.com/BestBigbikeRental/reviews" target="_blank" rel="noopener">⭐ Share Your Review on Facebook</a>
@@ -291,7 +292,7 @@ var h=location.hash.slice(1);if(m[h])location.replace(m[h]+'.html#'+h);})();
   // featured bikes on the homepage — edit this list to change them (ids from assets/bikes.js)
   var FEATURED=['zx6r','cbr650r','z1000','ninja400-krt','venturi500','rninet'];
   // new unit, not bookable yet — shows as "Coming Soon" (set to null to hide)
-  var COMING_SOON={brand:'Kymco',type:'Maxi-Scooter',name:'Xciting VS400',ccLabel:'400cc',
+  var COMING_SOON={brand:'Kymco',type:'Maxi-Scooter',name:'Xciting VS400 (Grey/Orange)',ccLabel:'400cc',photo:'assets/bikes/xciting-vs400.jpg',
     meta:'400cc &middot; CVT automatic &middot; ABS + traction control'};
   (function(){
     var g=document.getElementById('homeFleet'); if(!g||typeof BIKES==='undefined')return;
@@ -302,7 +303,7 @@ var h=location.hash.slice(1);if(m[h])location.replace(m[h]+'.html#'+h);})();
         '<div class="b"><div class="brand-eyebrow">'+b.brand+' &middot; '+b.type+'</div>'+
         '<h3>'+b.name+'</h3><div class="meta">'+((b.rates&&b.rates.length)?('From &#8369;'+b.rates[0].price+' /day'):'<span style=\"color:var(--amber)\">Price on inquiry</span>')+'</div></div></a>';
     }).join('')+(COMING_SOON?
-      '<div class="bike-card soon"><div class="ph-img"><span class="badge-cc">'+COMING_SOON.ccLabel+'</span><span class="soon-tag">Coming Soon</span><img src="assets/logo.jpg" alt="" class="soon-logo"></div>'+
+      '<div class="bike-card soon"><div class="ph-img"><span class="badge-cc">'+COMING_SOON.ccLabel+'</span><span class="soon-tag">Coming Soon</span>'+(COMING_SOON.photo?'<img src="'+COMING_SOON.photo+'" alt="'+COMING_SOON.brand+' '+COMING_SOON.name+'" style="width:100%;height:100%;object-fit:cover">':'<img src="assets/logo.jpg" alt="" class="soon-logo">')+'</div>'+
       '<div class="b"><div class="brand-eyebrow">'+COMING_SOON.brand+' &middot; '+COMING_SOON.type+'</div>'+
       '<h3>'+COMING_SOON.name+'</h3><div class="meta">'+COMING_SOON.meta+'</div></div></div>':'');
   })();
@@ -359,7 +360,8 @@ var h=location.hash.slice(1);if(m[h])location.replace(m[h]+'.html#'+h);})();
     if(!rating){ alert('Please tap a star rating first.'); return; }
     if(!val('fbMsg')){ alert('Please add a short feedback message.'); return; }
     var data={ formType:'feedback', name:val('fbName'), rating:rating, bike:val('fbBike'),
-      message:val('fbMsg'), consent: document.getElementById('fbConsent').checked?'Yes':'No' };
+      message:val('fbMsg'), consent: document.getElementById('fbConsent').checked?'Yes':'No',
+      ref:FB_LINK.ref, k:FB_LINK.k };
     if(!RNR_SHEET_ENDPOINT){
       mailto('Feedback — RNR BIGBIKES RENTAL',['FEEDBACK','','Name: '+data.name,'Rating: '+data.rating+'/5','Bike: '+data.bike,'May feature: '+data.consent,'','Message:',data.message]);
       return;
@@ -367,12 +369,19 @@ var h=location.hash.slice(1);if(m[h])location.replace(m[h]+'.html#'+h);})();
     var btn=document.getElementById('fbSubmit'); if(btn){ btn.disabled=true; btn.textContent='Sending…'; }
     postToSheet(data, function(ok){
       if(btn){ btn.disabled=false; btn.textContent='Submit Feedback'; }
-      if(ok){ document.getElementById('fbBody').style.display='none'; document.getElementById('fbResult').style.display='block'; }
+      if(ok){ document.getElementById('fbBody').style.display='none'; document.getElementById('fbResult').style.display='block';
+        if(FB_LINK.ref) document.getElementById('fbVoucherNote').style.display='block'; }
       else { alert('Sorry, we couldn’t send that. Please try again or message us on Facebook.'); }
     });
   }
   window.submitFeedback=submitFeedback;
   window.openFeedback=openFeedback;
+  // Opened from the "How was your ride?" email: ?feedback=RNR-1001&k=…&bike=…
+  var FB_LINK=(function(){
+    var q=new URLSearchParams(location.search), ref=(q.get('feedback')||'').replace(/[^A-Za-z0-9-]/g,'').slice(0,20), k=(q.get('k')||'').replace(/[^a-f0-9]/g,'').slice(0,64);
+    if(ref&&k){ var b=document.getElementById('fbBike'); if(b) b.value=(q.get('bike')||'').slice(0,80); setTimeout(openFeedback,400); }
+    return {ref:ref&&k?ref:'', k:ref&&k?k:''};
+  })();
 </script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();

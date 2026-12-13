@@ -10,7 +10,9 @@
  *  - After payment: gives the customer a private link to upload their IDs + proof of billing.
  *    Files go to a private Drive folder; the owner reviews them (IDs OK / Ask again).
  *  - Every day: moves ID files to Drive Trash 6 months after the rental ended.
- *  - Gives the website the booked dates (no names) for the Schedule page.
+ *  - Gives the website the booked dates (no names) for the booking calendar.
+ *  - Keeps a Google Calendar "RNR Bookings" in sync (share it with staff).
+ *  - After the ride: asks for feedback; first-time customers get a one-time 30% voucher by email.
  *  - Saves website feedback.
  *
  *  - Alerts the owner by email AND Telegram (and SMS via Semaphore, if a key is set).
@@ -21,7 +23,7 @@
  *   SEMAPHORE_API_KEY, SMS_TO              (optional SMS alerts)
  *   SIGNATURE_FILE_ID                      (optional invoice signature)
  *   SITE_URL                               (optional, while testing on a preview)
- *   SECRET, NEXT_REF, NEXT_INVOICE         (created by setup)
+ *   SECRET, NEXT_REF, NEXT_INVOICE, CALENDAR_ID   (created by setup)
  */
 
 const CFG = {
@@ -36,6 +38,11 @@ const CFG = {
   REF_FIRST: 1001,           // first booking reference (RNR-1001)
   BOOKINGS_SHEET: 'RNR Bookings',
   FEEDBACK_SHEET: 'RNR Feedback',
+  VOUCHER_SHEET: 'RNR Vouchers',
+  CALENDAR_NAME: 'RNR Bookings',
+  VOUCHER_PERCENT: 30,             // first-time customer voucher, off the rental fee
+  VOUCHER_MONTHS: 6,               // voucher is valid this many months
+  FEEDBACK_WITHIN_DAYS: 7,         // ask for feedback if the return date was in the last 7 days
   INVOICE_FOLDER: 'RNR Invoices',
   ID_FOLDER: 'RNR Customer IDs',   // private: only the owner's Google account can open it
   ID_KEEP_MONTHS: 6,               // ID files are trashed this many months after the return date
@@ -46,7 +53,7 @@ const CFG = {
     address: '262m Dakila St Batasan Hills Quezon City',
     phone: '09949691188',
     email: 'rnrbigbikesrental@gmail.com',
-    messenger: 'https://m.me/BestBigbikeRental'
+    messenger: 'https://m.me/134176836440338'   // temporary page while the main page has technical difficulties
   },
   METHODS: ['GCash', 'BDO', 'UnionBank', 'GoTyme', 'EastWest', 'PayPal', 'Cash'],
   // Statuses that make a bike unavailable for those dates
@@ -63,7 +70,13 @@ const COLS = ['Ref', 'Created', 'Status', 'Name', 'Contact', 'Email', 'Address',
   'Pickup', 'Return', 'Days', 'Destination', 'Helmets', 'Delivery', 'Notes',
   'Reservation', 'Full total', 'Approved at', 'Pay by', 'Paid type', 'Paid amount', 'Paid via', 'Paid at',
   'Invoice no', 'Invoice PDF', 'Source', 'Staff notes',
-  'IDs', 'IDs note', 'IDs folder', 'IDs uploaded at', 'IDs deleted at'];
+  'IDs', 'IDs note', 'IDs folder', 'IDs uploaded at', 'IDs deleted at',
+  'Social', 'Route km', 'Map pin', 'Voucher', 'Cal event', 'Cal sync', 'Feedback asked', 'Feedback at'];
+const VCOLS = ['Code', 'Status', 'Percent', 'Name', 'Email', 'Contact', 'From ref', 'Issued', 'Expires', 'Used ref', 'Used at', 'Note'];
+// Google Calendar colours by status (5 yellow, 9 blue, 10 green, 8 grey)
+const CAL_COLOR = { 'APPROVED': '5', 'PAID-RESERVATION': '9', 'PAID-FULL': '10', 'DOCS-OK': '10', 'BOOKED': '10', 'MAINTENANCE': '8' };
+const CAL_LABEL = { 'APPROVED': 'waiting for payment', 'PAID-RESERVATION': 'reservation paid', 'PAID-FULL': 'paid in full', 'DOCS-OK': 'IDs OK', 'BOOKED': 'booked', 'MAINTENANCE': 'maintenance' };
+const PAID_STATUSES = ['PAID-RESERVATION', 'PAID-FULL', 'DOCS-OK', 'BOOKED', 'DONE'];
 
 /* ======================================================================
  * One-time setup — run this once from the Apps Script editor
@@ -83,7 +96,8 @@ function setup() {
   }
   ensureCols_(sh);
   let fb = ss.getSheetByName(CFG.FEEDBACK_SHEET);
-  if (!fb) { fb = ss.insertSheet(CFG.FEEDBACK_SHEET); fb.appendRow(['Date', 'Name', 'Rating', 'Bike', 'Message', 'May feature']); fb.setFrozenRows(1); }
+  if (!fb) { fb = ss.insertSheet(CFG.FEEDBACK_SHEET); fb.appendRow(['Date', 'Name', 'Rating', 'Bike', 'Message', 'May feature', 'Ref', 'Voucher']); fb.setFrozenRows(1); }
+  vsheet_();
 
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('SECRET')) props.setProperty('SECRET', Utilities.getUuid() + Utilities.getUuid());
@@ -94,15 +108,20 @@ function setup() {
   ScriptApp.newTrigger('releaseExpired').timeBased().everyHours(1).create();
   ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'purgeOldIds') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('purgeOldIds').timeBased().everyDays(1).atHour(3).create();
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'afterRide') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('afterRide').timeBased().everyDays(1).atHour(10).create();
 
   folder_(CFG.INVOICE_FOLDER);
   folder_(CFG.ID_FOLDER);
+  calendar_();
+  syncCalendar();
   // Touch Gmail + external fetch so Google asks for all permissions now, not later.
   MailApp.getRemainingDailyQuota();
   try { UrlFetchApp.fetch(siteUrl_() + '/robots.txt', { muteHttpExceptions: true }); } catch (e) {}
   Logger.log('Setup done. Sheets: "%s", "%s". Next ref RNR-%s, next invoice %s. Telegram alerts: %s.',
     CFG.BOOKINGS_SHEET, CFG.FEEDBACK_SHEET, props.getProperty('NEXT_REF'), invoiceNo_(Number(props.getProperty('NEXT_INVOICE'))),
     props.getProperty('TELEGRAM_BOT_TOKEN') && props.getProperty('TELEGRAM_CHAT_ID') ? 'ON' : 'OFF — add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in Script properties');
+  Logger.log('Google Calendar "%s" is ready — share it with your staff from Google Calendar (Settings → Share with specific people).', CFG.CALENDAR_NAME);
 }
 
 /** Run from the editor to check that email + Telegram alerts arrive. */
@@ -138,6 +157,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.a === 'availability') return json_(availability_());
   if (p.a === 'upinfo') return json_(uploadInfo_(p.ref, p.k));
+  if (p.a === 'voucher') return json_(checkVoucher_(p.code, p.email, p.contact, ''));
   if (p.a === 'approve' || p.a === 'decline' || p.a === 'paid' || p.a === 'ids') {
     if (!verify_(p.a, p.ref, p.s)) return page_('Link not valid', '<p>This link is not valid. Please use the button from the latest RNR email.</p>');
     const b = findBooking_(p.ref);
@@ -168,13 +188,20 @@ function handleBooking_(p) {
         return { ok: true, available: false, busy: unique_(busy) };
       }
     }
+    const voucher = clip_(p.voucher, 20).toUpperCase();
+    if (voucher) {
+      const v = checkVoucher_(voucher, email, contact, '');
+      if (!v.valid) return { ok: false, error: 'voucher', reason: v.reason };
+    }
     const days = Number(p.days) || Math.max(1, Math.ceil((ret - pickup) / 86400000));
+    const pin = /^-?\d{1,2}\.\d{3,7},-?\d{1,3}\.\d{3,7}$/.test(String(p.pin || '')) ? String(p.pin) : '';
     const ref = nextRef_();
     const row = {
       'Ref': ref, 'Created': new Date(), 'Status': 'REQUESTED', 'Name': name, 'Contact': contact, 'Email': email,
-      'Address': clip_(p.address, 200), 'Bike': bike, 'BikeId': bikeId, 'Pickup': pickup, 'Return': ret, 'Days': days,
-      'Destination': clip_(p.destination, 80), 'Helmets': clip_(p.helmets, 4), 'Delivery': clip_(p.delivery, 10),
-      'Notes': clip_(p.notes, 1000), 'Reservation': days * CFG.RES_PER_DAY, 'Source': 'Website'
+      'Address': clip_(p.address, 300), 'Bike': bike, 'BikeId': bikeId, 'Pickup': pickup, 'Return': ret, 'Days': days,
+      'Destination': clip_(p.destination, 300), 'Helmets': clip_(p.helmets, 4), 'Delivery': clip_(p.delivery, 10),
+      'Notes': clip_(p.notes, 1000), 'Reservation': days * CFG.RES_PER_DAY, 'Source': 'Website',
+      'Social': clip_(p.social, 200), 'Route km': Number(p.routeKm) > 0 ? Math.round(Number(p.routeKm)) : '', 'Map pin': pin, 'Voucher': voucher
     };
     appendBooking_(row);
     SpreadsheetApp.flush();
@@ -183,6 +210,7 @@ function handleBooking_(p) {
       '<p>Hi ' + esc_(first_(name)) + ',</p>' +
       '<p>Thanks for choosing RNR BIGBIKES RENTAL! We received your request <b>' + ref + '</b> for <b>' + esc_(bike || 'a big bike') +
       '</b>, ' + fmt_(pickup) + ' to ' + fmt_(ret) + '.</p>' +
+      (voucher ? '<p>🎟️ Voucher <b>' + esc_(voucher) + '</b> is noted — the discount will be in your quote.</p>' : '') +
       '<p><b>Please don\'t pay yet.</b> We\'ll check the bike and confirm your slot shortly. Once confirmed, you\'ll get a secure payment link and have ' + CFG.HOLD_HOURS + ' hours to pay.</p>' +
       footer_());
     return { ok: true, available: true, ref: ref };
@@ -193,10 +221,23 @@ function handleBooking_(p) {
 
 function handleFeedback_(p) {
   const sh = book_().getSheetByName(CFG.FEEDBACK_SHEET) || book_().insertSheet(CFG.FEEDBACK_SHEET);
-  sh.appendRow([new Date(), clip_(p.name, 80), clip_(p.rating, 2), clip_(p.bike, 80), clip_(p.message, 2000), clip_(p.consent, 3)].map(safe_));
+  if (sh.getLastColumn() < 8) sh.getRange(1, 1, 1, 8).setValues([['Date', 'Name', 'Rating', 'Bike', 'Message', 'May feature', 'Ref', 'Voucher']]);
+  // Feedback from the "How was your ride?" email link is tied to the booking
+  const ref = clip_(p.ref, 20), b = ref && verify_('feedback', ref, p.k) ? findBooking_(ref) : null;
+  let code = '';
+  if (b) {
+    const lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try {
+      if (!b['Feedback at']) update_(b, { 'Feedback at': new Date() });
+      if (voucherEligible_(b)) code = issueVoucher_(b);
+    } finally { lock.releaseLock(); }
+  }
+  sh.appendRow([new Date(), clip_(p.name, 80), clip_(p.rating, 2), clip_(p.bike, 80), clip_(p.message, 2000), clip_(p.consent, 3), b ? b.Ref : '', code].map(safe_));
   alert_('⭐ New Feedback — RNR BIGBIKES', 'Rating: ' + clip_(p.rating, 2) + '/5\nName: ' + (clip_(p.name, 80) || '(anonymous)') +
-    '\nBike: ' + (clip_(p.bike, 80) || '-') + '\nFeedback: ' + clip_(p.message, 2000) + '\nMay feature: ' + (clip_(p.consent, 3) || 'No'), [], true);
-  return { ok: true };
+    (b ? '\nBooking: ' + b.Ref + ' · ' + b.Name : '') +
+    '\nBike: ' + (clip_(p.bike, 80) || '-') + '\nFeedback: ' + clip_(p.message, 2000) + '\nMay feature: ' + (clip_(p.consent, 3) || 'No') +
+    (code ? '\n🎟️ First-time voucher ' + code + ' (' + CFG.VOUCHER_PERCENT + '%) emailed to the customer.' : ''), [], true);
+  return { ok: true, voucher: !!code };
 }
 
 /* ======================================================================
@@ -206,7 +247,10 @@ function ownerPage_(action, b, sig) {
   const info = '<table class="t">' +
     tr_('Ref', b.Ref) + tr_('Status', b.Status) + tr_('Customer', b.Name) + tr_('Contact', b.Contact) + tr_('Email', b.Email || '—') +
     tr_('Bike', b.Bike) + tr_('Pick-up', fmt_(b.Pickup)) + tr_('Return', fmt_(b.Return)) + tr_('Days', b.Days) +
-    tr_('Destination', b.Destination) + tr_('Delivery', b.Delivery) + tr_('Notes', b.Notes) + '</table>';
+    tr_('Destination', b.Destination) + (b['Route km'] ? tr_('Route (est.)', b['Route km'] + ' km round trip') : '') +
+    tr_('Delivery', b.Delivery) + (b.Address ? tr_('Address', b.Address) : '') + (b['Social'] ? tr_('Social', b['Social']) : '') +
+    (b.Voucher ? tr_('Voucher', b.Voucher) : '') + tr_('Notes', b.Notes) + '</table>' +
+    (b['Map pin'] ? '<p><a href="' + mapUrl_(b['Map pin']) + '" target="_blank">📍 Open delivery pin in Google Maps</a></p>' : '');
   const ref = JSON.stringify(String(b.Ref)), s = JSON.stringify(String(sig));
   const run = (fn, args) => 'go(function(r){return r.' + fn + '(' + ref + ',' + s + ',' + args + ')})';
 
@@ -215,6 +259,7 @@ function ownerPage_(action, b, sig) {
     return page_('Approve ' + b.Ref, info +
       '<label>Full total for this rental (₱)<input id="full" type="number" min="0" inputmode="numeric" placeholder="e.g. 8997"></label>' +
       '<p class="hint">Rental + delivery/pick-up fees if any. Leave empty if not final yet — the customer can still pay the reservation.</p>' +
+      (b.Voucher ? '<p class="hint" style="color:#ffcf3a">🎟️ Voucher ' + esc_(b.Voucher) + ': ' + voucherPercent_(b.Voucher) + '% off the RENTAL fee (not deposit or delivery). Take it off before you type the full total.</p>' : '') +
       '<label>Reservation amount (₱)<input id="res" type="number" min="0" value="' + Number(b.Reservation || b.Days * CFG.RES_PER_DAY) + '"></label>' +
       '<button onclick="' + esc_(run('approveBooking', 'val(\'full\'),val(\'res\')'))+ '">✅ Approve &amp; send payment link</button>');
   }
@@ -283,6 +328,7 @@ function approveBooking(ref, sig, full, res) {
     '<p>When the payment arrives:</p>' + button_('💰 Mark paid & send invoice', actionUrl_('paid', b.Ref)));
   alert_('✅ Approved ' + b.Ref + ' — waiting for payment', b.Name + ' · ' + b.Bike + '\nPay by: ' + fmt_(payBy) +
     (b.Email ? '' : '\nNo email — send this pay link on Messenger:\n' + link), [['💰 Mark paid & send invoice', actionUrl_('paid', b.Ref)]]);
+  syncCalendarSafe_();
   return 'Approved. ' + (b.Email ? 'Payment link emailed to the customer.' : 'No customer email — copy this link and send it on Messenger:') +
     '<br><br><a href="' + link + '">' + link + '</a><br><br>You\'ll get an email with the "Mark paid" button.';
 }
@@ -298,6 +344,7 @@ function declineBooking(ref, sig, reason) {
     '<p>Hi ' + esc_(first_(b.Name)) + ',</p><p>Sorry — we can\'t confirm <b>' + esc_(b.Bike) + '</b> for ' + fmt_(b.Pickup) + ' to ' + fmt_(b.Return) + '.' +
     (reason ? ' ' + esc_(clip_(reason, 300)) : '') + '</p>' +
     '<p>Other bikes may be free on your dates — see our <a href="' + siteUrl_() + '/fleet.html">fleet</a> or message us and we\'ll help you choose.</p>' + footer_());
+  syncCalendarSafe_();
   return 'Declined.' + (b.Email ? ' The customer was emailed.' : ' No customer email — please tell them on Messenger.');
 }
 
@@ -321,6 +368,8 @@ function markPaid(ref, sig, type, amount, via) {
   const prevPaid = Number(b['Paid amount']) || 0;
   update_(b, { 'Status': status, 'Paid type': type, 'Paid amount': prevPaid + amt + fee, 'Paid via': via, 'Paid at': new Date(),
     'Invoice no': b['Invoice no'] ? b['Invoice no'] + ', ' + invNo : invNo, 'Invoice PDF': file.getUrl() });
+  if (b.Voucher) useVoucher_(b.Voucher, b.Ref);
+  syncCalendarSafe_();
 
   const full = Number(b['Full total']) || 0;
   const balance = type === 'RESERVATION' && full ? Math.max(0, full - amt) : 0;
@@ -468,6 +517,7 @@ function releaseExpired() {
       '</p><p>If they pay late, you can still use:</p>' + button_('💰 Mark paid & send invoice', actionUrl_('paid', b.Ref)));
     alert_('⌛ Released (unpaid 24h) — ' + b.Ref, b.Name + ' · ' + b.Bike + ' · ' + fmt_(b.Pickup), [['💰 Paid late? Mark paid', actionUrl_('paid', b.Ref)]]);
   });
+  syncCalendarSafe_();   // hourly: also picks up changes typed into the Sheet (e.g. CANCELLED, MAINTENANCE)
 }
 
 /* ======================================================================
@@ -496,7 +546,8 @@ function invoicePdf_(b, invNo, type, amt, fee, via) {
 
   const days = Number(b.Days) || 1;
   const label = type === 'RESERVATION' ? 'Reservation for ' : (type === 'BALANCE' ? 'Balance payment for ' : 'Full payment for ');
-  const lines = [{ img: bikeImg, item: label + b.Bike, sub: fmt_(b.Pickup) + ' – ' + fmt_(b.Return) + ' · Ref ' + b.Ref, unit: 'days', qty: days, cost: amt / days, total: amt }];
+  const lines = [{ img: bikeImg, item: label + b.Bike, sub: fmt_(b.Pickup) + ' – ' + fmt_(b.Return) + ' · Ref ' + b.Ref +
+    (b.Voucher ? ' · Voucher ' + b.Voucher + ' (' + voucherPercent_(b.Voucher) + '% off rental) applied' : ''), unit: 'days', qty: days, cost: amt / days, total: amt }];
   if (fee) lines.push({ img: '', item: 'PayPal processing fee (5%)', sub: '', unit: '', qty: 1, cost: fee, total: fee });
   const total = amt + fee, today = fmtD_(new Date()), B = CFG.BUSINESS;
   const full = Number(b['Full total']) || 0;
@@ -525,6 +576,147 @@ function invoicePdf_(b, invNo, type, amt, fee, via) {
     '</body></html>';
   return Utilities.newBlob(html, 'text/html', invNo + '.html').getAs('application/pdf').setName(invNo + ' ' + b.Ref + ' ' + b.Name + '.pdf');
 }
+
+/* ======================================================================
+ * Google Calendar "RNR Bookings" (share it with staff in Google Calendar)
+ * ==================================================================== */
+function calendar_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('CALENDAR_ID');
+  if (id) { const c = CalendarApp.getCalendarById(id); if (c) return c; }
+  const found = CalendarApp.getCalendarsByName(CFG.CALENDAR_NAME)[0];
+  const cal = found || CalendarApp.createCalendar(CFG.CALENDAR_NAME, { timeZone: CFG.TZ, summary: 'Bookings from the RNR booking system (updates automatically).' });
+  props.setProperty('CALENDAR_ID', cal.getId());
+  return cal;
+}
+
+/** Puts every active booking on the calendar, updates changes, removes cancelled ones. Safe to run any time. */
+function syncCalendar() {
+  const cal = calendar_(), old = Date.now() - 2 * 86400000;
+  bookings_().forEach(b => {
+    const active = isBlocking_(b) && b.Pickup instanceof Date && b.Return instanceof Date;
+    if (active && b.Return.getTime() < old) return;                       // past rides stay as they are
+    const sig = active ? [b.Status, b.Bike, b.Pickup.getTime(), b.Return.getTime(), b.Name, b.Contact, b.Delivery, b.Address, b.Destination, b.IDs, b['Paid amount']].join('|') : '';
+    if (sig === String(b['Cal sync'] || '')) return;                      // nothing changed
+    try {
+      let ev = null;
+      if (b['Cal event']) { try { ev = cal.getEventById(String(b['Cal event'])); } catch (e) { ev = null; } }
+      if (!active) { if (ev) ev.deleteEvent(); update_(b, { 'Cal event': '', 'Cal sync': '' }); return; }
+      const title = b.Status === 'MAINTENANCE' ? '🔧 ' + b.Bike + ' — maintenance' :
+        '🏍️ ' + b.Bike + ' — ' + first_(b.Name) + ' (' + b.Ref + ') · ' + (CAL_LABEL[b.Status] || b.Status.toLowerCase());
+      const deliver = b.Delivery && b.Delivery !== 'No';
+      const desc = [['Ref', b.Ref], ['Status', b.Status], ['Customer', b.Name], ['Contact', b.Contact], ['Delivery', deliver ? b.Delivery : 'Shop pick-up'],
+        ['Address', deliver ? b.Address : ''], ['Map pin', b['Map pin'] ? mapUrl_(b['Map pin']) : ''], ['Destination', b.Destination],
+        ['Helmets', b.Helmets], ['Paid', b['Paid amount'] ? peso_(b['Paid amount']) + ' (' + String(b['Paid type'] || '').toLowerCase() + ')' : 'not yet'],
+        ['IDs', b.IDs || 'not uploaded'], ['Notes', b.Notes]].filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join('\n');
+      const opts = { description: desc, location: deliver ? String(b.Address || '') : CFG.BUSINESS.address };
+      if (ev) { ev.setTitle(title); ev.setTime(b.Pickup, b.Return); ev.setDescription(opts.description); ev.setLocation(opts.location); }
+      else ev = cal.createEvent(title, b.Pickup, b.Return, opts);
+      if (CAL_COLOR[b.Status]) ev.setColor(CAL_COLOR[b.Status]);
+      update_(b, { 'Cal event': ev.getId(), 'Cal sync': sig });
+    } catch (e) { console.error('syncCalendar ' + b.Ref + ': ' + e); }   // tries again next hour
+  });
+}
+function syncCalendarSafe_() { try { syncCalendar(); } catch (e) { console.error('calendar: ' + e); } }
+
+/* ======================================================================
+ * After the ride: feedback request + first-time customer voucher
+ * ==================================================================== */
+/** Daily: emails "How was your ride?" to customers whose rental ended in the last few days. */
+function afterRide() {
+  const now = new Date(), from = new Date(now.getTime() - CFG.FEEDBACK_WITHIN_DAYS * 86400000);
+  bookings_().filter(b => PAID_STATUSES.indexOf(b.Status) >= 0 && b.Email && !b['Feedback asked'] &&
+      b.Return instanceof Date && b.Return < now && b.Return > from).forEach(b => {
+    const link = siteUrl_() + '/?feedback=' + encodeURIComponent(b.Ref) + '&k=' + sign_('feedback', b.Ref) + '&bike=' + encodeURIComponent(b.Bike || '');
+    const offer = voucherEligible_(b);
+    sendMail_(b.Email, 'How was your ride? — ' + b.Ref,
+      '<p>Hi ' + esc_(first_(b.Name)) + ',</p><p>Thank you for riding with RNR BIGBIKES RENTAL! We hope you enjoyed the <b>' + esc_(b.Bike) + '</b>. 🏍️</p>' +
+      '<p>Could you tell us how it went? It takes one minute.</p>' + button_('⭐ Rate your ride', link) +
+      (offer ? '<p><b>First ride with us?</b> Send your feedback and we\'ll email you a <b>one-time ' + CFG.VOUCHER_PERCENT + '% voucher</b> for your next rental (valid ' + CFG.VOUCHER_MONTHS + ' months). Any honest feedback counts.</p>' : '') +
+      '<p>Want to help other riders? You can also leave a review on our <a href="https://www.facebook.com/BestBigbikeRental/reviews">Facebook page</a>.</p>' + footer_());
+    update_(b, { 'Feedback asked': now });
+  });
+}
+
+/** First-time customer: their earliest paid rental is this one, and no voucher was ever issued to them. */
+function voucherEligible_(b) {
+  if (!b.Email || PAID_STATUSES.indexOf(b.Status) < 0) return false;
+  const em = String(b.Email).toLowerCase(), ph = phoneKey_(b.Contact);
+  const mine = r => (em && String(r.Email || '').toLowerCase() === em) || (ph && phoneKey_(r.Contact) === ph);
+  const earlier = bookings_().some(r => r.Ref !== b.Ref && mine(r) && (PAID_STATUSES.indexOf(r.Status) >= 0 || r['Paid at']) &&
+    r.Pickup instanceof Date && b.Pickup instanceof Date && r.Pickup < b.Pickup);
+  if (earlier) return false;
+  return !vouchers_().some(v => (em && String(v.Email || '').toLowerCase() === em) || (ph && phoneKey_(v.Contact) === ph));
+}
+
+function issueVoucher_(b) {
+  const sh = vsheet_(), have = vouchers_().map(v => String(v.Code).toUpperCase());
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let code;
+  do { code = 'RNR-'; for (let i = 0; i < 5; i++) code += A.charAt(Math.floor(Math.random() * A.length)); } while (have.indexOf(code) >= 0);
+  const exp = new Date(); exp.setMonth(exp.getMonth() + CFG.VOUCHER_MONTHS);
+  const row = { 'Code': code, 'Status': 'ACTIVE', 'Percent': CFG.VOUCHER_PERCENT, 'Name': b.Name, 'Email': String(b.Email).toLowerCase(),
+    'Contact': b.Contact, 'From ref': b.Ref, 'Issued': new Date(), 'Expires': exp, 'Note': 'First-time customer feedback' };
+  sh.appendRow(VCOLS.map(h => row[h] === undefined ? '' : safe_(row[h])));
+  sendMail_(b.Email, 'Your ' + CFG.VOUCHER_PERCENT + '% voucher — thank you for your feedback!',
+    '<p>Hi ' + esc_(first_(b.Name)) + ',</p><p>Thank you for your feedback! Here is your one-time voucher for your next ride:</p>' +
+    '<p style="font-size:26px;font-weight:bold;letter-spacing:3px;background:#0c0c0e;color:#1fd9ff;display:inline-block;padding:12px 20px;border-radius:10px">' + code + '</p>' +
+    '<p><b>' + CFG.VOUCHER_PERCENT + '% off the rental fee</b> · valid until ' + Utilities.formatDate(exp, CFG.TZ, 'MMMM d, yyyy') + ' · one use only · for you only (same email or mobile number) · ' +
+    'not combinable with other promos · does not cover the security deposit or delivery fees.</p>' +
+    '<p>Type the code in the <b>Voucher Code</b> box when you book on our website.</p>' + button_('🏍️ Book your next ride', siteUrl_() + '/rates.html#booking') + footer_());
+  return code;
+}
+
+/** Website check (booking form) and server check (when the booking arrives). */
+function checkVoucher_(code, email, contact, exceptRef) {
+  code = clip_(code, 20).toUpperCase();
+  const v = vouchers_().filter(x => String(x.Code).trim().toUpperCase() === code)[0];
+  if (!code || !v || String(v.Status).toUpperCase() === 'CANCELLED') return { ok: true, valid: false, reason: 'not-found' };
+  if (String(v.Status).toUpperCase() === 'USED') return { ok: true, valid: false, reason: 'used' };
+  const exp = toDate_(v.Expires);
+  if (exp && exp < new Date()) return { ok: true, valid: false, reason: 'expired' };
+  const em = String(email || '').trim().toLowerCase(), ph = phoneKey_(contact);
+  const mine = (em && String(v.Email || '').trim().toLowerCase() === em) || (ph && phoneKey_(v.Contact) === ph);
+  if (!mine) return { ok: true, valid: false, reason: 'not-yours' };
+  const busy = bookings_().some(r => r.Ref !== exceptRef && String(r.Voucher || '').toUpperCase() === code &&
+    ['REQUESTED', 'APPROVED'].concat(PAID_STATUSES).indexOf(r.Status) >= 0);
+  if (busy) return { ok: true, valid: false, reason: 'in-use' };
+  return { ok: true, valid: true, percent: Number(v.Percent) || CFG.VOUCHER_PERCENT, expires: exp ? Utilities.formatDate(exp, CFG.TZ, 'MMM d, yyyy') : '' };
+}
+function useVoucher_(code, ref) {
+  const sh = vsheet_(), head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  vouchers_().forEach(v => {
+    if (String(v.Code).toUpperCase() !== String(code).toUpperCase() || String(v.Status).toUpperCase() !== 'ACTIVE') return;
+    sh.getRange(v._row, head.indexOf('Status') + 1).setValue('USED');
+    sh.getRange(v._row, head.indexOf('Used ref') + 1).setValue(safe_(String(ref)));
+    sh.getRange(v._row, head.indexOf('Used at') + 1).setValue(new Date());
+  });
+}
+function voucherPercent_(code) {
+  const v = vouchers_().filter(x => String(x.Code).toUpperCase() === String(code).toUpperCase())[0];
+  return v ? Number(v.Percent) || CFG.VOUCHER_PERCENT : CFG.VOUCHER_PERCENT;
+}
+function vsheet_() {
+  const ss = book_();
+  let sh = ss.getSheetByName(CFG.VOUCHER_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(CFG.VOUCHER_SHEET);
+    sh.appendRow(VCOLS); sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, VCOLS.length).setFontWeight('bold').setBackground('#0c0c0e').setFontColor('#1fd9ff');
+  }
+  return sh;
+}
+function vouchers_() {
+  const sh = vsheet_();
+  if (sh.getLastRow() < 2) return [];
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, head.length).getValues().map((v, i) => {
+    const o = { _row: i + 2 }; head.forEach((h, j) => { o[h] = v[j]; }); return o;
+  }).filter(o => o.Code);
+}
+/** Last 10 digits, so 0917…, +63 917… and 63917… match. */
+function phoneKey_(s) { const d = String(s || '').replace(/\D/g, ''); return d.length >= 7 ? d.slice(-10) : ''; }
+function mapUrl_(pin) { return 'https://www.google.com/maps?q=' + encodeURIComponent(String(pin)); }
 
 /* ======================================================================
  * Helpers
@@ -692,16 +884,18 @@ function footer_() {
   return '<p style="color:#777;font-size:13px;margin-top:24px">— ' + B.name + ' · ' + B.address + '<br>Call/Text ' + B.phone + ' · <a href="' + B.messenger + '">Messenger</a> · <a href="' + siteUrl_() + '">' + siteUrl_().replace(/^https?:\/\//, '') + '</a></p>';
 }
 function notifyOwnerNew_(r) {
-  const rows = [['Ref', r.Ref], ['Customer', r.Name], ['Contact', r.Contact], ['Email', r.Email || '—'], ['Bike', r.Bike || '—'],
-    ['Pick-up', fmt_(r.Pickup)], ['Return', fmt_(r.Return)], ['Days', r.Days], ['Destination', r.Destination], ['Delivery', r.Delivery],
-    ['Address', r.Address], ['Helmets', r.Helmets], ['Notes', r.Notes]];
+  const rows = [['Ref', r.Ref], ['Customer', r.Name], ['Contact', r.Contact], ['Email', r.Email || '—'], ['Social', r['Social']], ['Bike', r.Bike || '—'],
+    ['Pick-up', fmt_(r.Pickup)], ['Return', fmt_(r.Return)], ['Days', r.Days], ['Destination', r.Destination],
+    ['Route (est.)', r['Route km'] ? r['Route km'] + ' km round trip' : ''], ['Delivery', r.Delivery],
+    ['Address', r.Address], ['Map pin', r['Map pin'] ? mapUrl_(r['Map pin']) : ''], ['Helmets', r.Helmets],
+    ['Voucher', r.Voucher ? r.Voucher + ' (' + voucherPercent_(r.Voucher) + '% off rental)' : ''], ['Notes', r.Notes]];
   sendMail_(CFG.OWNER_EMAIL, '🏍️ New booking ' + r.Ref + ' — ' + (r.Bike || 'bike') + ', ' + Utilities.formatDate(r.Pickup, CFG.TZ, 'MMM d'),
-    '<table cellpadding="6" style="border-collapse:collapse">' + rows.map(x => '<tr><td style="color:#777">' + x[0] + '</td><td><b>' + esc_(x[1]) + '</b></td></tr>').join('') + '</table>' +
+    '<table cellpadding="6" style="border-collapse:collapse">' + rows.filter(x => x[1] !== '' && x[1] != null).map(x => '<tr><td style="color:#777">' + x[0] + '</td><td><b>' + esc_(x[1]) + '</b></td></tr>').join('') + '</table>' +
     '<p>The bike was free on these dates when the request came in.</p>' +
     button_('✅ Approve', actionUrl_('approve', r.Ref)) + button_('❌ Decline', actionUrl_('decline', r.Ref), '#ff9a85'));
   alert_('🏍️ NEW BOOKING ' + r.Ref + ' — ' + r.Name,
     rows.filter(x => x[1] !== '' && x[1] != null).map(x => x[0] + ': ' + x[1]).join('\n'),
-    [['✅ Approve', actionUrl_('approve', r.Ref)], ['❌ Decline', actionUrl_('decline', r.Ref)]], false, true);
+    [['✅ Approve', actionUrl_('approve', r.Ref)], ['❌ Decline', actionUrl_('decline', r.Ref)]].concat(r['Map pin'] ? [['📍 Delivery pin', mapUrl_(r['Map pin'])]] : []), false, true);
 }
 
 /**

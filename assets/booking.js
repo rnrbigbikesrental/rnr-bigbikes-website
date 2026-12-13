@@ -1,0 +1,381 @@
+/* RNR BIGBIKES — booking form on rates.html#booking
+   Needs: bikes.js, forms.js, destinations.js, availability.js, flatpickr (loaded before this file). */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  if (!$("bkName")) return;
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function setErr(id, msg) {
+    var el = $(id), f = el && el.closest(".field");
+    if (!f) return;
+    var e = f.querySelector(".fld-err");
+    if (!e) { e = document.createElement("div"); e.className = "fld-err"; e.setAttribute("role", "alert"); f.appendChild(e); }
+    e.textContent = msg || "";
+    f.classList.toggle("has-err", !!msg);
+  }
+
+  /* ---------- bikes dropdown (+ ?bike=z650 from the bike pages) ---------- */
+  var sel = $("bkBike");
+  BIKES.forEach(function (b) {
+    var o = document.createElement("option");
+    o.value = b.brand + " " + b.name + " (" + b.ccLabel + ")";
+    o.textContent = b.brand + " " + b.name + " — " + b.ccLabel;
+    o.dataset.id = b.id;
+    sel.appendChild(o);
+  });
+  var want = (location.search.match(/[?&]bike=([a-z0-9-]+)/) || [])[1];
+  if (want) for (var i = 0; i < sel.options.length; i++) if (sel.options[i].dataset.id === want) { sel.selectedIndex = i; break; }
+  function bikeId() { var o = sel.options[sel.selectedIndex]; return (o && o.dataset.id) || ""; }
+
+  /* ---------- auto-capitalise names and addresses ---------- */
+  function smartCaps(s) {
+    return String(s || "").replace(/\s+/g, " ").trim().split(" ").map(function (w) {
+      if (/^(ii|iii|iv|vi|vii|viii|ix|jr\.?|sr\.?)$/i.test(w)) return /^(jr|sr)/i.test(w) ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w.toUpperCase();
+      if (w !== w.toLowerCase() && w !== w.toUpperCase()) return w;          // mixed case (McDonald): keep as typed
+      return w.toLowerCase().replace(/(^|[-'’(.\/])(\S)/g, function (m, a, b) { return a + b.toUpperCase(); });
+    }).join(" ");
+  }
+  ["bkName", "bkStreet", "bkDestOther", "bkAddress"].forEach(function (id) {
+    var el = $(id); if (el) el.addEventListener("blur", function () { el.value = smartCaps(el.value); });
+  });
+
+  /* ---------- phone with country code ---------- */
+  var CC = [["+63", "🇵🇭 +63 Philippines"], ["+81", "🇯🇵 +81 Japan"], ["+82", "🇰🇷 +82 Korea"], ["+1", "🇺🇸 +1 USA / Canada"],
+    ["+44", "🇬🇧 +44 UK"], ["+61", "🇦🇺 +61 Australia"], ["+86", "🇨🇳 +86 China"], ["+852", "🇭🇰 +852 Hong Kong"], ["+886", "🇹🇼 +886 Taiwan"],
+    ["+65", "🇸🇬 +65 Singapore"], ["+60", "🇲🇾 +60 Malaysia"], ["+62", "🇮🇩 +62 Indonesia"], ["+66", "🇹🇭 +66 Thailand"], ["+84", "🇻🇳 +84 Vietnam"],
+    ["+91", "🇮🇳 +91 India"], ["+971", "🇦🇪 +971 UAE"], ["+966", "🇸🇦 +966 Saudi Arabia"], ["+33", "🇫🇷 +33 France"], ["+49", "🇩🇪 +49 Germany"],
+    ["+39", "🇮🇹 +39 Italy"], ["+34", "🇪🇸 +34 Spain"], ["+31", "🇳🇱 +31 Netherlands"], ["+64", "🇳🇿 +64 New Zealand"], ["other", "🌐 Other (type +code)"]];
+  var ccSel = $("bkCC");
+  CC.forEach(function (c) { var o = document.createElement("option"); o.value = c[0]; o.textContent = c[1]; ccSel.appendChild(o); });
+  ccSel.addEventListener("change", function () {
+    $("bkPhone").placeholder = ccSel.value === "+63" ? "917 123 4567" : (ccSel.value === "other" ? "+code number" : "Phone number");
+  });
+  function phoneValue() {
+    var cc = ccSel.value, raw = $("bkPhone").value, d = raw.replace(/\D/g, "");
+    if (cc === "+63") { d = d.replace(/^63/, "").replace(/^0/, ""); return /^9\d{9}$/.test(d) ? "0" + d : null; }
+    if (cc === "other") { var m = raw.replace(/[\s().-]/g, ""); return /^\+\d{7,15}$/.test(m) ? m : null; }
+    d = d.replace(/^0/, "");
+    return d.length >= 6 && d.length <= 14 ? cc + " " + d : null;
+  }
+  $("bkPhone").addEventListener("blur", function () {
+    if (!$("bkPhone").value) return setErr("bkPhone", "");
+    setErr("bkPhone", phoneValue() ? "" : (ccSel.value === "+63" ? "Enter a PH mobile number, e.g. 0917 123 4567." : "Please check the number."));
+  });
+
+  /* ---------- email: format + typo check ---------- */
+  var DOMAINS = ["gmail.com", "yahoo.com", "yahoo.com.ph", "outlook.com", "hotmail.com", "icloud.com", "live.com", "ymail.com", "me.com",
+    "proton.me", "protonmail.com", "aol.com", "msn.com", "naver.com", "daum.net", "qq.com", "163.com", "yahoo.co.jp", "gmx.de", "mail.com"];
+  function lev(a, b) {
+    var m = [], i, j;
+    for (i = 0; i <= b.length; i++) m[i] = [i];
+    for (j = 0; j <= a.length; j++) m[0][j] = j;
+    for (i = 1; i <= b.length; i++) for (j = 1; j <= a.length; j++)
+      m[i][j] = Math.min(m[i - 1][j - 1] + (b.charAt(i - 1) === a.charAt(j - 1) ? 0 : 1), m[i][j - 1] + 1, m[i - 1][j] + 1);
+    return m[b.length][a.length];
+  }
+  function emailOk(v) { return /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(v) && v.indexOf("..") < 0; }
+  function emailSuggest(v) {
+    var p = v.split("@"); if (p.length !== 2) return "";
+    var dom = p[1].toLowerCase(); if (DOMAINS.indexOf(dom) >= 0) return "";
+    var best = "", bd = 3;
+    DOMAINS.forEach(function (d) { var x = lev(dom, d); if (x < bd) { bd = x; best = d; } });
+    return best && bd <= 2 ? p[0] + "@" + best : "";
+  }
+  function checkEmail() {
+    var el = $("bkEmail"), v = el.value.trim().toLowerCase(), hint = $("bkEmailHint");
+    el.value = v; hint.innerHTML = "";
+    if (!v) { setErr("bkEmail", ""); return false; }
+    if (!emailOk(v)) { setErr("bkEmail", "That email doesn't look right — please check it."); return false; }
+    setErr("bkEmail", "");
+    var s = emailSuggest(v);
+    if (s) {
+      hint.innerHTML = 'Did you mean <button type="button" class="link-btn">' + esc(s) + "</button>?";
+      hint.querySelector("button").onclick = function () { el.value = s; hint.innerHTML = ""; };
+    }
+    return true;
+  }
+  $("bkEmail").addEventListener("blur", checkEmail);
+
+  /* ---------- dates, days and booked dates ---------- */
+  var ranges = [];
+  function refreshRanges() {
+    ranges = RNR_AVAIL.forBike(window._rnrAvail || [], bikeId(), sel.value);
+    if (fpPick) fpPick.redraw(); if (fpRet) fpRet.redraw();
+    checkClash();
+  }
+  function dayDisabled(d) { return !!bikeId() && RNR_AVAIL.dayState(d, ranges) === "full"; }
+  function dayCreate(dObj, dStr, fp, day) { if (bikeId() && RNR_AVAIL.dayState(day.dateObj, ranges) === "part") day.classList.add("bk-part"); }
+  var fpPick = null, fpRet = null;
+  if (typeof flatpickr !== "undefined") {
+    var opts = { enableTime: true, dateFormat: "Y-m-d h:i K", minDate: "today", minuteIncrement: 30, disableMobile: true,
+      disable: [dayDisabled], onDayCreate: dayCreate, onChange: function () { updDays(); checkClash(); } };
+    fpRet = flatpickr("#bkReturn", opts);
+    fpPick = flatpickr("#bkPick", Object.assign({}, opts, { onChange: function (s) {
+      if (s[0] && fpRet) { fpRet.set("minDate", s[0]); if (fpRet.selectedDates[0] && fpRet.selectedDates[0] <= s[0]) fpRet.clear(); }
+      updDays(); checkClash();
+    } }));
+  }
+  function dates() {
+    var p = fpPick && fpPick.selectedDates[0], r = fpRet && fpRet.selectedDates[0];
+    return p && r && r > p ? [p, r] : null;
+  }
+  function updDays() {
+    var d = dates(), out = $("bkDays"), note = $("bkDaysNote");
+    if (!d) { out.value = ""; note.textContent = ""; return; }
+    var hrs = Math.round((RNR_AVAIL.ph(d[1]) - RNR_AVAIL.ph(d[0])) / 36e5), days = Math.max(1, Math.ceil(hrs / 24));
+    out.value = days;
+    note.textContent = hrs % 24 ? hrs + " hours in total — we'll confirm the exact days and any excess hours in your quote." : "";
+    route();
+  }
+  function checkClash() {
+    var d = dates(), w = $("bkClash");
+    w.style.display = d && bikeId() && RNR_AVAIL.clash(ranges, d[0], d[1]) ? "block" : "none";
+  }
+  sel.addEventListener("change", refreshRanges);
+  RNR_AVAIL.load(function (list) { window._rnrAvail = list; refreshRanges(); });
+
+  /* ---------- destinations (multi-select, road km from the shop) ---------- */
+  var chosen = [];   // ids
+  var DMAP = {}; RNR_DESTS.forEach(function (d) { DMAP[d.id] = d; });
+  function buildDestList(filter) {
+    filter = (filter || "").toLowerCase();
+    var html = '<label class="dest-opt"><input type="checkbox" value="metro"' + (chosen.indexOf("metro") >= 0 ? " checked" : "") + '> Within Metro Manila <small>city riding</small></label>';
+    var areas = [];
+    RNR_DESTS.forEach(function (d) { if (areas.indexOf(d.area) < 0) areas.push(d.area); });
+    areas.forEach(function (a) {
+      var list = RNR_DESTS.filter(function (d) { return d.area === a && (!filter || (d.name + " " + d.area).toLowerCase().indexOf(filter) >= 0); });
+      if (!list.length) return;
+      html += '<div class="dest-area">' + esc(a) + "</div>" + list.map(function (d) {
+        return '<label class="dest-opt"><input type="checkbox" value="' + d.id + '"' + (chosen.indexOf(d.id) >= 0 ? " checked" : "") + "> " +
+          esc(d.name) + " <small>≈ " + RNR_DEST_KM[0][d.i] + " km</small></label>";
+      }).join("");
+    });
+    $("bkDestList").innerHTML = html;
+  }
+  $("bkDestList").addEventListener("change", function (e) {
+    var v = e.target.value; if (!v) return;
+    if (e.target.checked) { if (chosen.indexOf(v) < 0) chosen.push(v); } else chosen = chosen.filter(function (x) { return x !== v; });
+    drawChips(); route();
+  });
+  $("bkDestBtn").addEventListener("click", function () {
+    var p = $("bkDestPanel"), open = p.hasAttribute("hidden");
+    if (open) { p.removeAttribute("hidden"); buildDestList($("bkDestSearch").value); $("bkDestSearch").focus(); } else p.setAttribute("hidden", "");
+    $("bkDestBtn").setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  $("bkDestSearch").addEventListener("input", function () { buildDestList(this.value); });
+  document.addEventListener("click", function (e) {
+    var p = $("bkDestPanel");
+    if (!p.hasAttribute("hidden") && !e.target.closest(".dest-pick")) { p.setAttribute("hidden", ""); $("bkDestBtn").setAttribute("aria-expanded", "false"); }
+  });
+  function destName(id) { return id === "metro" ? "Within Metro Manila" : DMAP[id].name; }
+  function drawChips() {
+    $("bkDestChips").innerHTML = chosen.map(function (id) {
+      return '<span class="dest-chip">' + esc(destName(id)) + ' <button type="button" data-x="' + id + '" aria-label="Remove">×</button></span>';
+    }).join("");
+    $("bkDestBtn").textContent = chosen.length ? chosen.length + " selected — tap to change ▾" : "Select destination/s ▾";
+  }
+  $("bkDestChips").addEventListener("click", function (e) {
+    var x = e.target.getAttribute("data-x"); if (!x) return;
+    chosen = chosen.filter(function (c) { return c !== x; }); drawChips(); route();
+    if (!$("bkDestPanel").hasAttribute("hidden")) buildDestList($("bkDestSearch").value);
+  });
+  // Shortest loop: shop → all chosen places → shop (exact for up to 7 stops)
+  function bestLoop(idx) {
+    var K = RNR_DEST_KM, best = null, bestKm = Infinity;
+    function cost(order) { var km = 0, prev = 0; order.forEach(function (i) { km += K[prev][i]; prev = i; }); return km + K[prev][0]; }
+    if (idx.length <= 7) {
+      (function perm(a, n) {
+        if (n === a.length) { var c = cost(a); if (c < bestKm) { bestKm = c; best = a.slice(); } return; }
+        for (var i = n; i < a.length; i++) { var t = a[n]; a[n] = a[i]; a[i] = t; perm(a, n + 1); t = a[n]; a[n] = a[i]; a[i] = t; }
+      })(idx.slice(), 0);
+    } else {
+      var left = idx.slice(), cur = 0; best = [];
+      while (left.length) { left.sort(function (x, y) { return K[cur][x] - K[cur][y]; }); cur = left.shift(); best.push(cur); }
+      bestKm = cost(best);
+    }
+    return { order: best, km: bestKm };
+  }
+  var routeKm = "";
+  function route() {
+    var idx = chosen.filter(function (id) { return id !== "metro"; }).map(function (id) { return DMAP[id].i; });
+    var out = $("bkRoute");
+    if (!idx.length) { routeKm = ""; out.innerHTML = ""; return; }
+    var r = bestLoop(idx), byI = {}; RNR_DESTS.forEach(function (d) { byI[d.i] = d; });
+    routeKm = r.km;
+    var days = Number($("bkDays").value) || 0;
+    out.innerHTML = "🧭 <b>Estimated route:</b> Shop → " + r.order.map(function (i) { return esc(byI[i].name.split(" (")[0]); }).join(" → ") +
+      " → Shop ≈ <b>" + r.km + " km</b> round trip" + (days ? " (≈ " + Math.round(r.km / days) + " km/day)" : "") +
+      '.<br><small>Rates include a daily km allowance (150 or 250 km/day). Extra km are charged per km — see Excess Usage above. Distances are estimates.</small>';
+  }
+  drawChips();
+
+  /* ---------- delivery address: province → city → barangay → ZIP, map pin ---------- */
+  var addrIndex = null, provData = null;
+  function getJSON(url, cb) { fetch(url).then(function (r) { return r.json(); }).then(cb).catch(function () { cb(null); }); }
+  function opt(v, t) { var o = document.createElement("option"); o.value = v; o.textContent = t; return o; }
+  function fillSelect(el, first, items) { el.innerHTML = ""; el.appendChild(opt("", first)); items.forEach(function (x) { el.appendChild(opt(x[0], x[1])); }); el.disabled = !items.length; }
+  function cityLabel(n) { return n.replace(/^City of (.+)$/, "$1 City").replace(/^Science City of (.+)$/, "$1 (Science City)"); }
+  function showAddress() {
+    var need = $("bkDelivery").value !== "No";
+    $("bkAddrBlock").hidden = !need;
+    $("bkHomeAddr").hidden = need;
+    if (need && !addrIndex) {
+      getJSON("assets/address/index.json", function (j) {
+        addrIndex = j || [];
+        fillSelect($("bkProv"), "— Province —", addrIndex.map(function (p) { return [p.id, p.n]; }));
+        if (!j) setErr("bkProv", "Couldn't load the list — please type your full address in Notes.");
+      });
+    }
+    if (need) loadMap();
+  }
+  $("bkDelivery").addEventListener("change", showAddress);
+  $("bkProv").addEventListener("change", function () {
+    provData = null; fillSelect($("bkCity"), "— City / Municipality —", []); fillSelect($("bkBrgy"), "— Barangay —", []); $("bkZip").value = "";
+    var id = this.value; if (!id) return;
+    getJSON("assets/address/" + id + ".json", function (d) {
+      provData = d;
+      if (d) fillSelect($("bkCity"), "— City / Municipality —", d.cities.map(function (c, i) { return [String(i), cityLabel(c.n)]; }));
+    });
+  });
+  function city() { return provData && provData.cities[Number($("bkCity").value)]; }
+  $("bkCity").addEventListener("change", function () {
+    var c = this.value !== "" && city();
+    fillSelect($("bkBrgy"), "— Barangay —", c ? c.b.map(function (b) { var n = Array.isArray(b) ? b[0] : b; return [n, n]; }) : []);
+    $("bkZip").value = c ? c.z : "";
+  });
+  $("bkBrgy").addEventListener("change", function () {
+    var c = city(); if (!c) return;
+    var hit = c.b.filter(function (b) { return Array.isArray(b) && b[0] === $("bkBrgy").value; })[0];
+    $("bkZip").value = hit ? hit[1] : c.z;
+  });
+  function fullAddress() {
+    var c = city(), prov = provData ? provData.p : "";
+    return [smartCaps($("bkStreet").value), $("bkBrgy").value ? "Brgy. " + $("bkBrgy").value : "", c ? cityLabel(c.n) : "", prov].filter(Boolean).join(", ") +
+      ($("bkZip").value ? " " + $("bkZip").value.trim() : "");
+  }
+
+  // Map pin (OpenStreetMap + Leaflet, loaded only when delivery is chosen)
+  var map = null, marker = null, pin = "";
+  function loadMap() {
+    if (map || window._rnrLeafletLoading) return;
+    window._rnrLeafletLoading = true;
+    var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(css);
+    var s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";
+    s.onload = initMap; s.onerror = function () { $("bkMapNote").textContent = "Map couldn't load — the address above is enough."; };
+    document.head.appendChild(s);
+  }
+  function setPin(lat, lng, zoom) {
+    pin = lat.toFixed(6) + "," + lng.toFixed(6);
+    if (!marker) { marker = L.marker([lat, lng], { draggable: true }).addTo(map); marker.on("dragend", function () { var p = marker.getLatLng(); setPin(p.lat, p.lng); }); }
+    else marker.setLatLng([lat, lng]);
+    if (zoom) map.setView([lat, lng], zoom);
+    $("bkMapNote").innerHTML = "📍 Pin set. Drag it or tap the map to adjust. <button type=\"button\" class=\"link-btn\" id=\"bkPinClear\">Remove pin</button>";
+    $("bkPinClear").onclick = function () { map.removeLayer(marker); marker = null; pin = ""; $("bkMapNote").textContent = "Tap the map to drop a pin on your exact spot (optional)."; };
+  }
+  function initMap() {
+    map = L.map("bkMap", { scrollWheelZoom: false }).setView([14.65, 121.05], 11);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+    map.on("click", function (e) { setPin(e.latlng.lat, e.latlng.lng); });
+    setTimeout(function () { map.invalidateSize(); }, 200);
+  }
+  $("bkLocate").addEventListener("click", function () {
+    if (!navigator.geolocation) { $("bkMapNote").textContent = "Your browser can't share location — tap the map instead."; return; }
+    $("bkMapNote").textContent = "Finding your location…";
+    navigator.geolocation.getCurrentPosition(function (p) { if (map) setPin(p.coords.latitude, p.coords.longitude, 17); },
+      function () { $("bkMapNote").textContent = "Location not allowed — tap the map to drop the pin instead."; }, { enableHighAccuracy: true, timeout: 12000 });
+  });
+
+  /* ---------- voucher ---------- */
+  var voucherOk = "";
+  function checkVoucher(cb) {
+    var code = $("bkVoucher").value.trim().toUpperCase(), out = $("bkVoucherMsg");
+    $("bkVoucher").value = code; voucherOk = "";
+    if (!code) { out.textContent = ""; if (cb) cb(true); return; }
+    if (!emailOk($("bkEmail").value.trim())) { out.textContent = "Enter your email first — the voucher is linked to it."; if (cb) cb(false); return; }
+    out.textContent = "Checking…";
+    var q = "?a=voucher&code=" + encodeURIComponent(code) + "&email=" + encodeURIComponent($("bkEmail").value.trim()) + "&contact=" + encodeURIComponent(phoneValue() || "");
+    fetch(RNR_BOOKING_API + q).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.valid) { voucherOk = code; out.innerHTML = "✅ <b>" + j.percent + "% off</b> your rental fee will be applied in your quote (valid until " + esc(j.expires) + ")."; if (cb) cb(true); }
+      else { out.textContent = "❌ " + ({ "not-found": "We can't find that code.", used: "This code was already used.", expired: "This code has expired.",
+        "not-yours": "This code is linked to a different email or number.", "in-use": "This code is already on another booking." }[j && j.reason] || "This code can't be used."); if (cb) cb(false); }
+    }).catch(function () { out.textContent = "Couldn't check the code right now — we'll check it when we confirm your booking."; voucherOk = code; if (cb) cb(true); });
+  }
+  $("bkVoucherBtn").addEventListener("click", function () { checkVoucher(); });
+
+  /* ---------- submit ---------- */
+  function validate() {
+    var first = null;
+    function need(id, ok, msg) { setErr(id, ok ? "" : msg); if (!ok && !first) first = id; }
+    $("bkName").value = smartCaps($("bkName").value);
+    need("bkName", $("bkName").value.trim().split(" ").length >= 2, "Please enter your full name (first and last).");
+    need("bkPhone", !!phoneValue(), ccSel.value === "+63" ? "Enter a PH mobile number, e.g. 0917 123 4567." : "Please check your number.");
+    need("bkEmail", checkEmail(), "Please enter a valid email — we send your confirmation and invoice there.");
+    need("bkSocial", $("bkSocial").value.trim().length >= 3, "Please add your Facebook or Instagram (for verification).");
+    need("bkBike", !!sel.value, "Please choose a motorcycle.");
+    need("bkPick", !!(fpPick ? fpPick.selectedDates[0] : $("bkPick").value), "Pick your pick-up date and time.");
+    need("bkReturn", !!dates(), "Pick a return date/time after your pick-up.");
+    if ($("bkDelivery").value !== "No") {
+      need("bkStreet", $("bkStreet").value.trim().length >= 3, "House no. / unit and street, please.");
+      need("bkProv", !!$("bkProv").value, "Choose a province.");
+      need("bkCity", $("bkCity").value !== "", "Choose a city / municipality.");
+      need("bkBrgy", !!$("bkBrgy").value, "Choose a barangay.");
+    }
+    if (first) { var el = $(first); el.scrollIntoView({ block: "center" }); try { el.focus({ preventScroll: true }); } catch (e) {} }
+    return !first;
+  }
+
+  window.submitBooking = function () {
+    if (!validate()) return;
+    var code = $("bkVoucher").value.trim().toUpperCase();
+    if (code && code !== voucherOk) { checkVoucher(function (ok) { if (ok) window.submitBooking(); }); return; }
+    var deliver = $("bkDelivery").value !== "No";
+    var dests = chosen.map(destName); if ($("bkDestOther").value.trim()) dests.push(smartCaps($("bkDestOther").value));
+    var data = {
+      formType: "booking", name: $("bkName").value.trim(), contact: phoneValue(), email: $("bkEmail").value.trim(), social: $("bkSocial").value.trim(),
+      bike: sel.value, bikeId: bikeId(), pickup: $("bkPick").value, ret: $("bkReturn").value, days: $("bkDays").value,
+      destination: dests.join(" + "), routeKm: routeKm, helmets: $("bkHelmets").value, delivery: $("bkDelivery").value,
+      address: deliver ? fullAddress() : smartCaps($("bkAddress").value), pin: deliver ? pin : "", voucher: code, notes: $("bkNotes").value.trim()
+    };
+    $("bkBusy").style.display = "none";
+    var btn = $("bkSubmit");
+    btn.disabled = true; btn.dataset.t = btn.textContent; btn.textContent = "Checking availability…";
+    postJSON(data, function (ok, res) {
+      btn.disabled = false; btn.textContent = btn.dataset.t || "Send Booking Request";
+      if (!ok || !res || !res.ok) {
+        var e = res && res.error;
+        if (e === "voucher") { $("bkVoucherMsg").textContent = "❌ That voucher can't be used on this booking — remove it or check the code."; $("bkVoucher").scrollIntoView({ block: "center" }); return; }
+        alert(e === "dates" ? "The return date must be after the pick-up date." : e === "missing" ? "Please complete the required fields." :
+          "Sorry, we couldn’t send that automatically. Please try again, or chat with us / call 0994 969 1188.");
+        return;
+      }
+      if (res.available === false) { showAlternatives(data, res.busy || []); return; }
+      bookingSent(res.ref);
+    });
+  };
+
+  function bookingSent(ref) {
+    if (window.fbq) fbq("track", "Lead");
+    $("bkRef").textContent = ref ? "Your reference: " + ref + "." : "";
+    var box = $("bkResult"); box.style.display = "block"; box.scrollIntoView({ block: "center" });
+    ["bkName", "bkPhone", "bkEmail", "bkSocial", "bkDays", "bkDestOther", "bkHelmets", "bkAddress", "bkStreet", "bkZip", "bkNotes", "bkVoucher"].forEach(function (id) { var e = $(id); if (e) e.value = ""; });
+    if (fpPick) fpPick.clear(); if (fpRet) fpRet.clear();
+    chosen = []; drawChips(); route(); $("bkVoucherMsg").textContent = ""; $("bkEmailHint").innerHTML = ""; $("bkDaysNote").textContent = "";
+  }
+
+  // The chosen bike is taken: suggest free bikes (same engine class first)
+  function showAlternatives(data, busy) {
+    var chosenBike = BIKES.filter(function (b) { return b.id === data.bikeId; })[0];
+    var free = BIKES.filter(function (b) { return busy.indexOf(b.id) < 0 && busy.indexOf(b.brand + " " + b.name + " (" + b.ccLabel + ")") < 0 && b.id !== data.bikeId; });
+    if (chosenBike) free.sort(function (a, b) { return (b.klass === chosenBike.klass) - (a.klass === chosenBike.klass); });
+    $("bkBusyBike").textContent = data.bike || "That bike";
+    var alts = $("bkAlts"); alts.innerHTML = "";
+    free.slice(0, 6).forEach(function (b) {
+      var btn = document.createElement("button"); btn.type = "button"; btn.className = "chip-btn";
+      btn.textContent = b.brand + " " + b.name + " · " + b.ccLabel;
+      btn.onclick = function () { sel.value = b.brand + " " + b.name + " (" + b.ccLabel + ")"; refreshRanges(); $("bkBusy").style.display = "none"; sel.scrollIntoView({ block: "center" }); };
+      alts.appendChild(btn);
+    });
+    if (!free.length) alts.textContent = "All bikes are booked on those dates — try other dates or chat with us.";
+    var box = $("bkBusy"); box.style.display = "block"; box.scrollIntoView({ block: "center" });
+  }
+})();

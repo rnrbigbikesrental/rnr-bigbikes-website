@@ -231,18 +231,55 @@
 
     <div class="form-wrap" style="margin-bottom:24px">
       <div class="form-grid">
-        <div class="field"><label>Your Name *</label><input id="bkName" type="text" placeholder="Full name"></div>
-        <div class="field"><label>Contact Number *</label><input id="bkPhone" type="tel" placeholder="09xx xxx xxxx"></div>
-        <div class="field"><label>Email * <span style="text-transform:none;letter-spacing:0;color:var(--smoke)">(for your confirmation &amp; invoice)</span></label><input id="bkEmail" type="email" placeholder="you@email.com"></div>
-        <div class="field"><label>Motorcycle Of Choice</label><select id="bkBike"><option value="">— Select a bike —</option></select></div>
-        <div class="field"><label>Pick-Up Date / Time *</label><input id="bkPick" type="text" placeholder="Tap to pick a date &amp; time" readonly></div>
-        <div class="field"><label>Return Date / Time *</label><input id="bkReturn" type="text" placeholder="Tap to pick a date &amp; time" readonly></div>
-        <div class="field"><label>How Many Days</label><input id="bkDays" type="number" min="1" placeholder="e.g. 2"></div>
-        <div class="field"><label>Destination</label><input id="bkDest" type="text" placeholder="e.g. Baguio"></div>
-        <div class="field"><label>No. Of Helmet/s To Avail (if any)</label><input id="bkHelmets" type="number" min="0" placeholder="0"></div>
-        <div class="field"><label>Delivery Needed?</label><select id="bkDelivery"><option value="No">No — I'll pick up at the shop</option><option value="Yes">Yes — please deliver (I'll send my address)</option></select></div>
-        <div class="field full"><label>Address <span style="text-transform:none;letter-spacing:0;color:var(--smoke)">(for delivery &amp; your invoice)</span></label><input id="bkAddress" type="text" placeholder="House no., street, barangay, city"></div>
-        <div class="field full"><label>Notes / Questions</label><textarea id="bkNotes" placeholder="Anything else we should know?"></textarea></div>
+        <div class="field"><label for="bkName">Your Full Name *</label><input id="bkName" type="text" placeholder="First and last name" autocomplete="name" autocapitalize="words"></div>
+        <div class="field"><label for="bkPhone">Contact Number *</label>
+          <div class="phone-row"><select id="bkCC" aria-label="Country code"></select><input id="bkPhone" type="tel" inputmode="tel" placeholder="917 123 4567" autocomplete="tel-national"></div></div>
+        <div class="field"><label for="bkEmail">Email * <span class="lbl-note">(for your confirmation &amp; invoice)</span></label><input id="bkEmail" type="email" inputmode="email" placeholder="you@email.com" autocomplete="email" autocapitalize="off" spellcheck="false"><div class="fld-hint" id="bkEmailHint"></div></div>
+        <div class="field"><label for="bkSocial">Facebook / Instagram * <span class="lbl-note">(for verification only)</span></label><input id="bkSocial" type="text" placeholder="Profile link or @username" autocapitalize="off" spellcheck="false"></div>
+        <div class="field full"><label for="bkBike">Motorcycle Of Choice *</label><select id="bkBike"><option value="">— Select a bike —</option></select>
+          <div class="fld-hint">📅 Once you pick a bike, its booked dates turn grey in the calendar. A dot = booked for part of that day.</div></div>
+        <div class="field"><label for="bkPick">Pick-Up Date / Time *</label><input id="bkPick" type="text" placeholder="Tap to pick a date &amp; time" readonly></div>
+        <div class="field"><label for="bkReturn">Return Date / Time *</label><input id="bkReturn" type="text" placeholder="Tap to pick a date &amp; time" readonly></div>
+        <div class="field full callout warn" id="bkClash" style="display:none;margin:0"><p>⚠️ This bike is already booked during part of your dates. Try other dates or another bike &mdash; or send anyway and we'll check the exact times.</p></div>
+        <div class="field"><label for="bkDays">Number Of Days <span class="lbl-note">(auto)</span></label><input id="bkDays" type="text" readonly tabindex="-1" placeholder="Fills in from your dates"><div class="fld-hint" id="bkDaysNote"></div></div>
+        <div class="field"><label for="bkHelmets">No. Of Helmet/s To Avail (if any)</label><input id="bkHelmets" type="number" min="0" max="4" inputmode="numeric" placeholder="0"></div>
+        <div class="field full"><label>Destination/s <span class="lbl-note">(pick one or more)</span></label>
+          <div class="dest-pick">
+            <button type="button" class="dest-btn" id="bkDestBtn" aria-expanded="false" aria-controls="bkDestPanel">Select destination/s ▾</button>
+            <div class="dest-panel" id="bkDestPanel" hidden>
+              <input id="bkDestSearch" type="search" placeholder="Search places… e.g. Tanay, Baguio" aria-label="Search destinations">
+              <div id="bkDestList" class="dest-list"></div>
+            </div>
+            <div class="dest-chips" id="bkDestChips"></div>
+            <input id="bkDestOther" type="text" placeholder="Other place not in the list (optional)" autocapitalize="words" style="margin-top:10px">
+            <div class="dest-route" id="bkRoute"></div>
+          </div>
+        </div>
+        <div class="field full"><label for="bkDelivery">Delivery Needed?</label><select id="bkDelivery">
+          <option value="No">No — I'll pick up &amp; return at the shop</option>
+          <option value="Delivery">Deliver the bike to me</option>
+          <option value="Pick-up">Collect the bike from me after</option>
+          <option value="Both">Both — deliver &amp; collect</option></select></div>
+        <div class="field full" id="bkHomeAddr"><label for="bkAddress">Home Address <span class="lbl-note">(for your invoice, optional)</span></label><input id="bkAddress" type="text" placeholder="House no., street, barangay, city" autocomplete="street-address" autocapitalize="words"></div>
+        <div class="field full addr-block" id="bkAddrBlock" hidden>
+          <div class="addr-title">Delivery / Pick-Up Address</div>
+          <div class="form-grid">
+            <div class="field full"><label for="bkStreet">House No. / Unit, Street, Subdivision *</label><input id="bkStreet" type="text" placeholder="e.g. 12 Mabini St, Villa Verde Subd." autocomplete="address-line1" autocapitalize="words"></div>
+            <div class="field"><label for="bkProv">Province *</label><select id="bkProv" disabled><option value="">Loading…</option></select></div>
+            <div class="field"><label for="bkCity">City / Municipality *</label><select id="bkCity" disabled><option value="">— City / Municipality —</option></select></div>
+            <div class="field"><label for="bkBrgy">Barangay *</label><select id="bkBrgy" disabled><option value="">— Barangay —</option></select></div>
+            <div class="field"><label for="bkZip">ZIP Code <span class="lbl-note">(auto)</span></label><input id="bkZip" type="text" inputmode="numeric" maxlength="4" placeholder="Fills in automatically"></div>
+            <div class="field full"><label>Pin Your Exact Spot <span class="lbl-note">(optional)</span></label>
+              <div id="bkMap" class="addr-map"></div>
+              <div class="map-row"><button type="button" class="btn outline sm" id="bkLocate">📍 Use My Location</button><span class="fld-hint" id="bkMapNote">Tap the map to drop a pin on your exact spot (optional).</span></div>
+            </div>
+          </div>
+          <p class="form-note" style="margin:6px 0 0">We deliver within about 200 km of our shop. The delivery fee is confirmed in your quote.</p>
+        </div>
+        <div class="field"><label for="bkVoucher">Voucher Code <span class="lbl-note">(if you have one)</span></label>
+          <div class="phone-row"><input id="bkVoucher" type="text" placeholder="e.g. RNR-7KQ2" autocapitalize="characters" spellcheck="false"><button type="button" class="btn outline sm" id="bkVoucherBtn">Apply</button></div>
+          <div class="fld-hint" id="bkVoucherMsg" role="status"></div></div>
+        <div class="field full"><label for="bkNotes">Notes / Questions</label><textarea id="bkNotes" placeholder="Anything else we should know?"></textarea></div>
       </div>
 
       <div class="quote-box">
@@ -253,6 +290,7 @@
           <li><span>Security Deposit</span><span>refundable on return</span></li>
           <li><span>Delivery Fee (if any)</span><span>computed by distance</span></li>
           <li><span>Pick-Up Fee (if any)</span><span>computed by distance</span></li>
+          <li><span>Voucher (if any)</span><span>e.g. 30% off the rental fee</span></li>
           <li><span>Amount To Pay Upon Pick-Up</span><span>we'll total it for you</span></li>
         </ul>
         <p class="form-note">We compute the exact figures and send them with your confirmation — no surprises.</p>
@@ -270,7 +308,7 @@
         <button class="btn" type="button" id="bkSubmit" onclick="submitBooking()">Send Booking Request</button>
         <a class="btn fb" href="https://m.me/134176836440338" target="_blank" rel="noopener">Questions? Chat With Us</a>
       </div>
-      <p class="form-note">Required: Name, Contact Number, Pick-Up &amp; Return dates. We'll reply with your full quote and payment details.</p>
+      <p class="form-note">* Required. We check availability right away, then email your confirmation, quote and a secure payment link.</p>
     </div>
 
     <h3 style="font-family:var(--display);font-size:1.5rem;letter-spacing:.03em;margin:10px 0 6px">Payment Methods We Accept</h3>
@@ -337,104 +375,8 @@
 
 <script src="assets/bikes.js"></script>
 <script src="assets/forms.js"></script>
-<script>
-  // populate booking-form bike dropdown from fleet data
-  (function(){
-    var sel=document.getElementById('bkBike');
-    if(sel&&typeof BIKES!=='undefined'){
-      BIKES.forEach(function(b){
-        var o=document.createElement('option');
-        o.value=b.brand+' '+b.name+' ('+b.ccLabel+')';
-        o.textContent=b.brand+' '+b.name+' — '+b.ccLabel;
-        o.dataset.id=b.id;
-        sel.appendChild(o);
-      });
-      var want=(location.search.match(/[?&]bike=([a-z0-9-]+)/)||[])[1];
-      if(want){ for(var i=0;i<sel.options.length;i++){ if(sel.options[i].dataset.id===want){ sel.selectedIndex=i; break; } } }
-    }
-  })();
-
-  function submitBooking(){
-    var missing=[];
-    if(!val('bkName')) missing.push('Your Name');
-    if(!val('bkPhone')) missing.push('Contact Number');
-    if(!val('bkPick')) missing.push('Pick-Up Date/Time');
-    if(!val('bkReturn')) missing.push('Return Date/Time');
-    if(!val('bkEmail')) missing.push('Email');
-    if(missing.length){ alert('Please complete these required fields:\n• '+missing.join('\n• ')); return; }
-    if(!isEmail(val('bkEmail'))){ alert('That email looks off — please check it.'); return; }
-
-    var sel=document.getElementById('bkBike'), opt=sel.options[sel.selectedIndex];
-    var data={ formType:'booking',
-      name:val('bkName'), contact:val('bkPhone'), email:val('bkEmail'), bike:val('bkBike'), bikeId:(opt&&opt.dataset.id)||'',
-      pickup:val('bkPick'), ret:val('bkReturn'), days:val('bkDays'), destination:val('bkDest'),
-      helmets:val('bkHelmets'), delivery:val('bkDelivery'), address:val('bkAddress'), notes:val('bkNotes') };
-    document.getElementById('bkBusy').style.display='none';
-
-    // Smart booking: the Google script checks availability and gives a reference number
-    if(RNR_BOOKING_API){
-      var sbtn=document.getElementById('bkSubmit');
-      sbtn.disabled=true; sbtn.dataset.t=sbtn.textContent; sbtn.textContent='Checking availability…';
-      postJSON(data, function(ok, res){
-        sbtn.disabled=false; sbtn.textContent=sbtn.dataset.t||'Send Booking Request';
-        if(!ok || !res || !res.ok){
-          alert(res && res.error==='dates' ? 'The return date must be after the pick-up date.' : 'Sorry, we couldn’t send that automatically. Please try again, or message us on Facebook or call 0994 969 1188.');
-          return;
-        }
-        if(res.available===false){ showAlternatives(data, res.busy||[]); return; }
-        bookingSent(res.ref);
-      });
-      return;
-    }
-
-    // Fallback to email if the Sheet endpoint isn't set up yet
-    if(!RNR_SHEET_ENDPOINT){
-      mailto('Booking Request — RNR BIGBIKES RENTAL',[
-        'BOOKING REQUEST','',
-        'Name: '+data.name,'Contact Number: '+data.contact,'Email: '+data.email,
-        'Motorcycle of Choice: '+data.bike,'Pick-Up Date/Time: '+data.pickup,'Return Date/Time: '+data.ret,
-        'How Many Days: '+data.days,'Destination: '+data.destination,'No. of Helmet/s: '+data.helmets,
-        'Delivery Needed: '+data.delivery,'Notes: '+data.notes,'',
-        '(Please send me the full quote and payment details.)'
-      ]);
-      return;
-    }
-
-    var btn=document.getElementById('bkSubmit');
-    if(btn){ btn.disabled=true; btn.dataset.t=btn.textContent; btn.textContent='Sending…'; }
-    postToSheet(data, function(ok){
-      if(btn){ btn.disabled=false; btn.textContent=btn.dataset.t||'Send Booking Request'; }
-      if(ok){ bookingSent(''); }
-      else { alert('Sorry, we couldn’t send that automatically. Please message us on Facebook or call — or try again.'); }
-    });
-  }
-
-  function bookingSent(ref){
-    if(window.fbq) fbq('track','Lead');
-    document.getElementById('bkRef').textContent = ref ? 'Your reference: '+ref+'.' : '';
-    var box=document.getElementById('bkResult');
-    if(box){ box.style.display='block'; box.scrollIntoView({block:'center'}); }
-    ['bkName','bkPhone','bkEmail','bkPick','bkReturn','bkDays','bkDest','bkHelmets','bkAddress','bkNotes'].forEach(function(id){var e=document.getElementById(id); if(e) e.value='';});
-  }
-
-  // The chosen bike is taken: suggest free bikes (same engine class first)
-  function showAlternatives(data, busy){
-    var chosen=BIKES.filter(function(b){return b.id===data.bikeId;})[0];
-    var free=BIKES.filter(function(b){ return busy.indexOf(b.id)<0 && busy.indexOf(b.brand+' '+b.name+' ('+b.ccLabel+')')<0 && b.id!==data.bikeId; });
-    if(chosen) free.sort(function(a,b){ return (b.klass===chosen.klass)-(a.klass===chosen.klass); });
-    document.getElementById('bkBusyBike').textContent = data.bike || 'That bike';
-    var alts=document.getElementById('bkAlts'); alts.innerHTML='';
-    free.slice(0,6).forEach(function(b){
-      var btn=document.createElement('button'); btn.type='button'; btn.className='chip-btn';
-      btn.textContent=b.brand+' '+b.name+' · '+b.ccLabel;
-      btn.onclick=function(){ var s=document.getElementById('bkBike'); s.value=b.brand+' '+b.name+' ('+b.ccLabel+')'; document.getElementById('bkBusy').style.display='none'; s.scrollIntoView({block:'center'}); };
-      alts.appendChild(btn);
-    });
-    if(!free.length) alts.textContent='All bikes are booked on those dates — try other dates or message us.';
-    var box=document.getElementById('bkBusy'); box.style.display='block'; box.scrollIntoView({block:'center'});
-  }
-  window.submitBooking=submitBooking;
-</script>
+<script src="assets/destinations.js"></script>
+<script src="assets/availability.js"></script>
 <script>
   document.getElementById('yr').textContent = new Date().getFullYear();
   var mb = document.getElementById('menuBtn'), nl = document.getElementById('navLinks');
@@ -454,14 +396,7 @@ document.addEventListener('click',function(e){
 },false);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-<script>
-  (function(){
-    if(typeof flatpickr==='undefined')return;
-    var opts={ enableTime:true, dateFormat:"Y-m-d h:i K", minDate:"today", minuteIncrement:30, disableMobile:true };
-    var retFP=flatpickr("#bkReturn", opts);
-    flatpickr("#bkPick", Object.assign({}, opts, { onChange:function(sel){ if(sel[0]&&retFP&&retFP.set) retFP.set('minDate', sel[0]); } }));
-  })();
-</script>
+<script src="assets/booking.js"></script>
 
 <script src="assets/site.js"></script>
 <script src="assets/contacts.js"></script>

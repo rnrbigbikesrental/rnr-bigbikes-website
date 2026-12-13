@@ -3,8 +3,8 @@
 
    apps: which buttons to show for that number
      call, sms, whatsapp, viber, telegram, line
-   line: the person's LINE ID (LINE can't open a chat from a phone number).
-         The LINE button only appears once a LINE ID is filled in. */
+   LINE has no "open chat by phone number" link, so the LINE button copies the
+   number and opens LINE's "Add friends" screen (customer pastes it in Search → Phone number). */
 
 // Messenger chat — TEMPORARY page while the main page has technical difficulties.
 // To switch back later, change this one link (e.g. "https://m.me/BestBigbikeRental").
@@ -15,10 +15,10 @@ var ALL_APPS = ["call", "sms", "whatsapp", "viber", "telegram", "line"];
 
 var RNR_CONTACTS = [
   { name: "SHAI",   num: "09074123556", apps: ["call", "sms"], note: "Text & call only" },
-  { name: "ALEX",   num: "09949691188", apps: ALL_APPS, line: "" },
-  { name: "SHAI",   num: "09301592731", apps: ALL_APPS, line: "" },
-  { name: "JESSIE", num: "09265734667", apps: ALL_APPS, line: "" },
-  { name: "KIKO",   num: "09064328085", apps: ALL_APPS, line: "" }
+  { name: "ALEX",   num: "09949691188", apps: ALL_APPS },
+  { name: "SHAI",   num: "09301592731", apps: ALL_APPS },
+  { name: "JESSIE", num: "09265734667", apps: ALL_APPS },
+  { name: "KIKO",   num: "09064328085", apps: ALL_APPS }
 ];
 
 // Other lines (call / text only) — shown on the Contact page.
@@ -48,12 +48,13 @@ var RNR_MAIN = "09949691188";
       case "whatsapp": href = "https://wa.me/" + intl(n) + (text ? "?text=" + encodeURIComponent(text) : ""); break;
       case "viber": href = "viber://chat?number=%2B" + intl(n); break;
       case "telegram": href = "https://t.me/+" + intl(n); break;
-      case "line": if (!c.line) return ""; href = "https://line.me/ti/p/~" + encodeURIComponent(c.line); break;
+      case "line": href = "https://line.me/R/nv/addFriends"; break;
       case "messenger": href = RNR_MSGR + (text ? "?text=" + encodeURIComponent(text) : ""); break;
       default: return "";
     }
     var ext = /^https?:/.test(href) ? ' target="_blank" rel="noopener"' : "";
-    return '<a class="app-chip ' + app + '" href="' + esc(href) + '"' + ext + '>' + LABEL[app] + "</a>";
+    var copy = app === "line" ? ' data-copy="' + n + '" title="Copies ' + pretty(n) + ' and opens LINE"' : "";
+    return '<a class="app-chip ' + app + '" href="' + esc(href) + '"' + ext + copy + '>' + LABEL[app] + "</a>";
   }
 
   function chips(c, text) {
@@ -95,6 +96,22 @@ var RNR_MAIN = "09949691188";
       return c.apps.indexOf(a) >= 0 ? link(a, c, text) : "";
     }).join("") + "</div>";
   }
+
+  // LINE: copy the number, show how to add us, then LINE opens in the new tab
+  function toast(msg) {
+    var t = document.createElement("div");
+    t.className = "rnr-toast"; t.setAttribute("role", "status"); t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { t.classList.add("out"); }, 6000);
+    setTimeout(function () { t.parentNode && t.parentNode.removeChild(t); }, 6600);
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-copy]");
+    if (!a) return;
+    var n = a.getAttribute("data-copy");
+    try { navigator.clipboard && navigator.clipboard.writeText(n); } catch (x) {}
+    toast("LINE: number " + pretty(n) + " copied. In LINE, tap Add friends → Search → Phone number, then paste it.");
+  });
 
   function run() {
     // Point every Messenger link at the current chat page (keeps any ?text=)

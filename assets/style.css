@@ -708,3 +708,48 @@
 .bike-card.soon .soon-logo{width:38%;border-radius:50%;opacity:.55}
 .bike-card.soon .soon-tag{position:absolute;top:10px;right:10px;background:var(--amber);color:#1a1200;font-family:var(--cond);font-weight:700;letter-spacing:.08em;font-size:.72rem;padding:4px 10px;border-radius:30px}
 @media(max-width:600px){.ct-grid{grid-template-columns:1fr}}
+.rnr-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:3000;max-width:min(92vw,460px);background:#06c755;color:#04230f;font-weight:600;font-size:.9rem;line-height:1.35;padding:12px 16px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:opacity .5s}
+.rnr-toast.out{opacity:0}
+
+/* ===== V2 booking form ===== */
+.lbl-note{text-transform:none;letter-spacing:0;color:var(--smoke)}
+.fld-hint{font-size:.82rem;color:var(--smoke);line-height:1.4}
+.fld-hint:empty{display:none}
+.fld-err{font-size:.82rem;color:#ff9a85;font-weight:600}
+.fld-err:empty{display:none}
+.field.has-err input,.field.has-err select{border-color:#ff9a85}
+.link-btn{background:none;border:0;padding:0;color:var(--cyan-bright);font:inherit;text-decoration:underline;cursor:pointer}
+.phone-row{display:flex;gap:8px}
+.phone-row select{flex:0 0 auto;max-width:42%}
+.phone-row input{flex:1;min-width:0}
+.phone-row .btn{flex:none}
+.field input[readonly]#bkDays{opacity:.85;cursor:default}
+.dest-pick{position:relative}
+.dest-btn{width:100%;text-align:left;font:inherit;color:var(--bone);background:#121317;border:1px solid var(--line);border-radius:8px;padding:12px 14px;cursor:pointer}
+.dest-btn:focus{outline:none;border-color:var(--cyan-bright)}
+.dest-panel{position:absolute;z-index:50;left:0;right:0;top:calc(100% + 6px);background:#17181d;border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.dest-panel input{margin-bottom:8px}
+.dest-list{max-height:300px;overflow:auto;display:flex;flex-direction:column}
+.dest-area{font-family:var(--cond);text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;color:var(--cyan-bright);margin:10px 0 4px}
+.dest-opt{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:8px;cursor:pointer;text-transform:none !important;letter-spacing:0 !important;font-family:var(--body) !important;font-size:.95rem !important;color:var(--bone) !important}
+.dest-opt:hover{background:rgba(255,255,255,.04)}
+.dest-opt input{width:18px;height:18px;flex:none;accent-color:var(--cyan-bright)}
+.dest-opt small{margin-left:auto;color:var(--smoke);white-space:nowrap}
+.dest-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.dest-chips:empty{display:none}
+.dest-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(31,217,255,.12);border:1px solid rgba(31,217,255,.35);color:var(--bone);border-radius:30px;padding:5px 6px 5px 12px;font-size:.88rem}
+.dest-chip button{background:none;border:0;color:var(--smoke);font-size:1.1rem;line-height:1;cursor:pointer;padding:0 6px}
+.dest-route{margin-top:10px;font-size:.9rem;color:var(--bone);line-height:1.45}
+.dest-route small{color:var(--smoke)}
+.addr-block{border:1px solid var(--line);border-radius:12px;padding:16px;background:rgba(0,0,0,.18)}
+.addr-title{font-family:var(--cond);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:12px;color:var(--cyan-bright)}
+.addr-map{height:260px;border-radius:10px;border:1px solid var(--line);background:#121317;z-index:1}
+.map-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}
+.flatpickr-day.bk-part{position:relative}
+.flatpickr-day.bk-part::after{content:"";position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--amber)}
+.flatpickr-day.flatpickr-disabled,.flatpickr-day.flatpickr-disabled:hover{color:rgba(255,255,255,.22);text-decoration:line-through}
+/* bike page availability */
+.avail-box{margin-top:22px;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
+.avail-h{font-family:var(--cond);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:10px}
+.avail-box .flatpickr-calendar.inline{margin:0 auto;box-shadow:none}
+.avail-status{font-size:.85rem;color:var(--smoke);margin-top:10px}

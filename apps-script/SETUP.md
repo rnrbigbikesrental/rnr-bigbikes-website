@@ -102,6 +102,28 @@ Do this when Claude says a new version of the script is ready. The website addre
 - Every day the script moves ID folders to Drive Trash **6 months after the return date**,
   and writes the date in `IDs deleted at`. Drive empties the Trash after 30 days.
 
+## Update: Site V2 booking form, calendar & vouchers (about 5 minutes)
+1. Paste the new **Code.gs** the same way (steps 1–2 above) → **Save**.
+2. Run **setup** once. Google asks for permission again — this time for **Google Calendar**. Allow it.
+   - Creates a Google Calendar called **RNR Bookings** and puts every approved / paid / maintenance booking on it.
+   - Adds a **RNR Vouchers** sheet tab and new columns on the right of **RNR Bookings**:
+     `Social`, `Route km`, `Map pin`, `Voucher`, `Cal event`, `Cal sync`, `Feedback asked`, `Feedback at`.
+   - Adds a daily 10 AM check that emails "How was your ride?" after the return date.
+3. **Deploy → Manage deployments** → ✏️ → **Version: New version** → **Deploy** (same address as before).
+4. **Share the calendar with staff:** open Google Calendar on a computer → left side, **RNR Bookings** → ⋮ →
+   **Settings and sharing** → **Share with specific people** → add each staff Gmail → **See all event details**.
+   Staff then see it in the Google Calendar app on their phones. (Don't give them "Make changes" — the script keeps it updated.)
+
+**How it works**
+- The calendar updates when you Approve / Mark paid / Decline, and every hour (so `CANCELLED` or `MAINTENANCE` typed
+  in the Sheet shows up within the hour). Colours: yellow = waiting for payment, blue = reservation paid, green = paid in full, grey = maintenance.
+- After a rental, the customer gets one "How was your ride?" email. If it was their **first paid rental**, sending feedback
+  (any rating) emails them a one-time **30% voucher** (valid 6 months, for their email/number only). You get a Telegram note.
+- When a booking comes in with a voucher, Telegram shows it, and the Approve page reminds you to take 30% off the **rental fee**
+  before typing the full total. When you Mark paid, the voucher is marked `USED`.
+- **Make your own voucher:** add a row in **RNR Vouchers** — `Code` (e.g. RNR-VIP10), `Status` ACTIVE, `Percent`,
+  `Email` and/or `Contact` of the customer, and `Expires` (optional). To cancel one, set `Status` to `CANCELLED`.
+
 ---
 
 ### Everyday use
