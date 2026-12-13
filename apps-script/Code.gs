@@ -643,30 +643,76 @@ function calendar_() {
 
 /** Puts every active booking on the calendar, updates changes, removes cancelled ones. Safe to run any time. */
 function syncCalendar() {
-  const cal = calendar_(), old = Date.now() - 2 * 86400000;
-  bookings_().forEach(b => {
-    const active = (isBlocking_(b) || b.Status === 'DONE') && b.Pickup instanceof Date && b.Return instanceof Date;   // returned rides stay on the calendar
-    if (active && b.Return.getTime() < old) return;                       // past rides stay as they are
-    const sig = active ? [b.Status, b.Bike, b.Pickup.getTime(), b.Return.getTime(), b.Name, b.Contact, b.Delivery, b.Address, b.Destination, b.IDs, b['Paid amount']].join('|') : '';
-    if (sig === String(b['Cal sync'] || '')) return;                      // nothing changed
-    try {
-      let ev = null;
-      if (b['Cal event']) { try { ev = cal.getEventById(String(b['Cal event'])); } catch (e) { ev = null; } }
-      if (!active) { if (ev) ev.deleteEvent(); update_(b, { 'Cal event': '', 'Cal sync': '' }); return; }
-      const title = b.Status === 'MAINTENANCE' ? '🔧 ' + b.Bike + ' — maintenance' :
-        '🏍️ ' + b.Bike + ' — ' + first_(b.Name) + ' (' + b.Ref + ') · ' + (CAL_LABEL[b.Status] || b.Status.toLowerCase());
-      const deliver = b.Delivery && b.Delivery !== 'No';
-      const desc = [['Ref', b.Ref], ['Status', b.Status], ['Customer', b.Name], ['Contact', b.Contact], ['Delivery', deliver ? b.Delivery : 'Shop pick-up'],
-        ['Address', deliver ? b.Address : ''], ['Map pin', b['Map pin'] ? mapUrl_(b['Map pin']) : ''], ['Destination', b.Destination],
-        ['Helmets', b.Helmets], ['Paid', b['Paid amount'] ? peso_(b['Paid amount']) + ' (' + String(b['Paid type'] || '').toLowerCase() + ')' : 'not yet'],
-        ['IDs', b.IDs || 'not uploaded'], ['Notes', b.Notes]].filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join('\n');
-      const opts = { description: desc, location: deliver ? String(b.Address || '') : CFG.BUSINESS.address };
-      if (ev) { ev.setTitle(title); ev.setTime(b.Pickup, b.Return); ev.setDescription(opts.description); ev.setLocation(opts.location); }
-      else ev = cal.createEvent(title, b.Pickup, b.Return, opts);
-      if (CAL_COLOR[b.Status]) ev.setColor(CAL_COLOR[b.Status]);
-      update_(b, { 'Cal event': ev.getId(), 'Cal sync': sig });
-    } catch (e) { console.error('syncCalendar ' + b.Ref + ': ' + e); }   // tries again next hour
+  const lock = LockService.getUserLock();          // one sync at a time (stops two runs making the same event twice)
+  try { lock.waitLock(30000); } catch (e) { console.error('syncCalendar busy: ' + e); return; }
+  try {
+    const cal = calendar_(), old = Date.now() - 2 * 86400000;
+    bookings_().forEach(b => {
+      const active = (isBlocking_(b) || b.Status === 'DONE') && b.Pickup instanceof Date && b.Return instanceof Date;   // returned rides stay on the calendar
+      if (active && b.Return.getTime() < old) return;                       // past rides stay as they are
+      const sig = active ? [b.Status, b.Bike, b.Pickup.getTime(), b.Return.getTime(), b.Name, b.Contact, b.Delivery, b.Address, b.Destination, b.IDs, b['Paid amount']].join('|') : '';
+      if (sig === String(b['Cal sync'] || '')) return;                      // nothing changed
+      try {
+        let ev = null;
+        if (b['Cal event']) { try { ev = cal.getEventById(String(b['Cal event'])); } catch (e) { ev = null; } }
+        if (!active) {
+          if (ev) ev.deleteEvent();
+          eventsForRef_(cal, b).forEach(x => x.deleteEvent());              // any copy left behind
+          update_(b, { 'Cal event': '', 'Cal sync': '' });
+          return;
+        }
+        const title = b.Status === 'MAINTENANCE' ? '🔧 ' + b.Bike + ' — maintenance' :
+          '🏍️ ' + b.Bike + ' — ' + first_(b.Name) + ' (' + b.Ref + ') · ' + (CAL_LABEL[b.Status] || b.Status.toLowerCase());
+        const deliver = b.Delivery && b.Delivery !== 'No';
+        const desc = [['Ref', b.Ref], ['Status', b.Status], ['Customer', b.Name], ['Contact', b.Contact], ['Delivery', deliver ? b.Delivery : 'Shop pick-up'],
+          ['Address', deliver ? b.Address : ''], ['Map pin', b['Map pin'] ? mapUrl_(b['Map pin']) : ''], ['Destination', b.Destination],
+          ['Helmets', b.Helmets], ['Paid', b['Paid amount'] ? peso_(b['Paid amount']) + ' (' + String(b['Paid type'] || '').toLowerCase() + ')' : 'not yet'],
+          ['IDs', b.IDs || 'not uploaded'], ['Notes', b.Notes]].filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join('\n');
+        const opts = { description: desc, location: deliver ? String(b.Address || '') : CFG.BUSINESS.address };
+        if (!ev) ev = eventsForRef_(cal, b)[0] || null;                     // re-use a copy instead of making another
+        if (ev) { ev.setTitle(title); ev.setTime(b.Pickup, b.Return); ev.setDescription(opts.description); ev.setLocation(opts.location); }
+        else ev = cal.createEvent(title, b.Pickup, b.Return, opts);
+        if (CAL_COLOR[b.Status]) ev.setColor(CAL_COLOR[b.Status]);
+        const keep = ev.getId();
+        eventsForRef_(cal, b).forEach(x => { if (x.getId() !== keep) x.deleteEvent(); });   // remove duplicates
+        update_(b, { 'Cal event': keep, 'Cal sync': sig });
+      } catch (e) { console.error('syncCalendar ' + b.Ref + ': ' + e); }   // tries again next hour
+    });
+  } finally { lock.releaseLock(); }
+}
+/** Calendar events that belong to this booking (found by "Ref: RNR-…" in the description or "(RNR-…)" in the title). */
+function eventsForRef_(cal, b) {
+  if (!b.Ref) return [];
+  const ref = String(b.Ref), day = 86400000;
+  const from = b.Pickup instanceof Date ? new Date(b.Pickup.getTime() - 3 * day) : new Date(Date.now() - 60 * day);
+  const to = b.Return instanceof Date ? new Date(b.Return.getTime() + 3 * day) : new Date(Date.now() + 400 * day);
+  return cal.getEvents(from, to).filter(ev => refOfEvent_(ev) === ref);
+}
+function refOfEvent_(ev) {
+  const d = /(?:^|\n)Ref: (\S+)/.exec(String(ev.getDescription() || '')), t = /\((RNR-[^)\s]+)\)/.exec(String(ev.getTitle() || ''));
+  return d ? d[1] : (t ? t[1] : '');
+}
+/** Run from the editor if the calendar shows a booking the Sheet doesn't (cancelled, deleted or doubled):
+ *  removes those events, then puts every active booking back. Events you typed in yourself (no "Ref:") are not touched. */
+function cleanCalendar() {
+  const cal = calendar_(), rows = {}, keep = {};
+  bookings_().forEach(b => { if (b.Ref) rows[String(b.Ref)] = b; });
+  let removed = 0;
+  cal.getEvents(new Date(Date.now() - 60 * 86400000), new Date(Date.now() + 400 * 86400000)).forEach(ev => {
+    const ref = refOfEvent_(ev); if (!ref) return;
+    const b = rows[ref], active = b && (isBlocking_(b) || b.Status === 'DONE');
+    if (active && !keep[ref]) { keep[ref] = ev.getId(); return; }
+    ev.deleteEvent(); removed++;
   });
+  Object.keys(rows).forEach(ref => {                                   // make the Sheet match what is left
+    const b = rows[ref], active = isBlocking_(b) || b.Status === 'DONE';
+    if (active && keep[ref] && String(b['Cal event']) !== keep[ref]) update_(b, { 'Cal event': keep[ref], 'Cal sync': '' });
+    else if (active && !keep[ref] && b['Cal event']) update_(b, { 'Cal event': '', 'Cal sync': '' });
+    else if (!active && (b['Cal event'] || b['Cal sync'])) update_(b, { 'Cal event': '', 'Cal sync': '' });
+  });
+  syncCalendar();
+  console.log('Calendar cleaned: removed ' + removed + ' event(s).');
+  return removed;
 }
 function syncCalendarSafe_() { try { syncCalendar(); } catch (e) { console.error('calendar: ' + e); } }
 

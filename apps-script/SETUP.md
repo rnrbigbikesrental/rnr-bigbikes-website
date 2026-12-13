@@ -177,3 +177,8 @@ Bikes count as taken for: APPROVED, PAID-RESERVATION, PAID-FULL, DOCS-OK, BOOKED
   The calendar shows it red up to and including that day, and website bookings for it are refused.
   Remove the line to open it again. (The Staff page can still save over it with "Save anyway".)
 - **Gap between rentals** is now 1 hour (`GAP_MINUTES: 60`).
+
+### Calendar shows a booking that was cancelled (or the same booking twice)?
+Run **`cleanCalendar`** once in the script editor (pick it in the function list → Run). It removes calendar events of
+cancelled / declined / deleted bookings and any doubles, then puts every active booking back. Events you typed into
+the calendar yourself (without "Ref: RNR-…") are never touched. Cancelling now also removes every copy by itself.
