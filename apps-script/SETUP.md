@@ -123,9 +123,9 @@ Do this when Claude says a new version of the script is ready. The website addre
   before typing the full total. When you Mark paid, the voucher is marked `USED`.
 - **Make your own voucher:** add a row in **RNR Vouchers** — `Code` (e.g. RNR-VIP10), `Status` ACTIVE, `Percent`,
   `Email` and/or `Contact` of the customer, and `Expires` (optional). To cancel one, set `Status` to `CANCELLED`.
-- **30-minute gap between rentals:** a new pick-up must be at least 30 minutes after the previous return (time to clean,
+- **1-hour gap between rentals:** a new pick-up must be at least 1 hour after the previous return (time to clean,
   check and deliver the bike). The website calendar and the booking check both follow it. To change it, edit
-  `GAP_MINUTES: 30` near the top of Code.gs → Save → Deploy a **New version**.
+  `GAP_MINUTES: 60` near the top of Code.gs → Save → Deploy a **New version**.
 - **Upload only the bad files again:** on the **Review IDs** page, tick only the file(s) with a problem (e.g. Driver's
   license), optionally type **another file you need** (e.g. "Back of your driver's license"), add the reason, then tap
   **Ask to upload again**. The customer's upload page shows only those boxes; their good files stay in the Drive folder.
@@ -137,7 +137,7 @@ Do this when Claude says a new version of the script is ready. The website addre
 - Keep the link private — anyone with it can add or cancel bookings. If a staff member leaves, run **newStaffLink**:
   a new link is made and the old one stops working right away (send the new link to your current staff).
 - **➕ Add:** pick the bike, dates and times, status (Booked / Reservation paid / Paid in full), customer name, number,
-  amount paid, delivery and notes. It warns you if the bike is already booked (including the 30-minute gap) — change
+  amount paid, delivery and notes. It warns you if the bike is already booked (including the 1-hour gap) — change
   the dates, or tap **Save anyway** only if you're sure. The booking gets an `RNR-…` reference, shows on the website
   calendar and the staff Google Calendar right away, and Telegram tells everyone who added it.
 - **🔧 Block bike:** for repairs or personal use. Tap **Bike ready** when it's done.
@@ -162,3 +162,18 @@ Do this when Claude says a new version of the script is ready. The website addre
 `REQUESTED` → `APPROVED` (on hold, 24h) → `PAID-RESERVATION` / `PAID-FULL` → `DONE`
 Others: `DECLINED`, `EXPIRED`, `CANCELLED`, `BOOKED` (offline booking), `MAINTENANCE`.
 Bikes count as taken for: APPROVED, PAID-RESERVATION, PAID-FULL, DOCS-OK, BOOKED, MAINTENANCE.
+
+## Update: 2027 prices, extension hours & auto total (same paste + New version)
+
+- **Prices live in one place:** `assets/bikes.js` on the website. Each bike has its `rates` (150 / 250 km per day)
+  and `ext` (₱ per extra km, ₱ per extra hour). The website and this script both read it, so a price change there
+  updates the bike pages, the booking form estimate and the approve page (the script refreshes its copy within 6 hours).
+- **Days & extension:** every full 24 hours is 1 day (minimum 1 day). Leftover hours are charged per hour,
+  e.g. 28 hours = 1 day + 4 hours extension.
+- **Approve page:** "Full total for this rental" is filled in for you (rental + extension hours + km over the
+  allowance + helmets/jackets − voucher). Type the delivery / pick-up fee in its box and the total updates.
+  You can still change the total by hand.
+- **Block a bike on the website until a date:** in `assets/bikes.js` add `bookedUntil:"2027-01-30"` to that bike.
+  The calendar shows it red up to and including that day, and website bookings for it are refused.
+  Remove the line to open it again. (The Staff page can still save over it with "Save anyway".)
+- **Gap between rentals** is now 1 hour (`GAP_MINUTES: 60`).

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Our Fleet | RNR BIGBIKES RENTAL — 400cc to 1,300cc Bigbikes</title>
-<meta name="description" content="Browse the RNR BIGBIKES RENTAL fleet — Kawasaki, Honda, BMW, Suzuki, Benelli, Bristol & CFMoto. Filter by brand, engine size and type. 400cc to 1,300cc available in Quezon City.">
+<meta name="description" content="Browse the RNR BIGBIKES RENTAL fleet — Kawasaki, Honda, BMW, Suzuki, Kymco, Benelli, Bristol & CFMoto. Filter by brand, engine size and type. 400cc to 1,300cc available in Quezon City.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
 <meta property="og:url" content="https://rnrbigbikesrental.com/fleet.html">
 <meta property="og:site_name" content="RNR BIGBIKES RENTAL">
 <meta property="og:title" content="Our Fleet | RNR BIGBIKES RENTAL — 400cc to 1,300cc Bigbikes">
-<meta property="og:description" content="Browse the RNR BIGBIKES RENTAL fleet — Kawasaki, Honda, BMW, Suzuki, Benelli, Bristol &amp; CFMoto. Filter by brand, engine size and type. 400cc to 1,300cc available in Quezon City.">
+<meta property="og:description" content="Browse the RNR BIGBIKES RENTAL fleet — Kawasaki, Honda, BMW, Suzuki, Kymco, Benelli, Bristol &amp; CFMoto. Filter by brand, engine size and type. 400cc to 1,300cc available in Quezon City.">
 <meta property="og:image" content="https://rnrbigbikesrental.com/assets/banner.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Our Fleet | RNR BIGBIKES RENTAL — 400cc to 1,300cc Bigbikes">
@@ -148,7 +148,7 @@
   function card(b){
     var rate = (b.rates&&b.rates.length) ? ('From &#8369;'+b.rates[0].price+' <span style=\"color:var(--smoke);font-size:.8em\">/day</span>') : '<span style=\"color:var(--amber)\">Price on inquiry</span>';
     return '<div class="bike-card">'+
-      '<div class="ph-img"><span class="badge-cc">'+b.ccLabel+'</span>'+(b.photo?'<img src="'+b.photo+'" alt="'+b.brand+' '+b.name+'" loading="lazy" style="width:100%;height:100%;object-fit:cover">':'')+'</div>'+
+      '<div class="ph-img"><span class="badge-cc">'+b.ccLabel+'</span>'+(rnrBookedNote(b)?'<span class="soon-tag booked-tag">'+rnrBookedNote(b)+'</span>':'')+(b.photo?'<img src="'+b.photo+'" alt="'+b.brand+' '+b.name+'" loading="lazy" style="width:100%;height:100%;object-fit:cover">':'')+'</div>'+
       '<div class="b">'+
         '<div class="brand-eyebrow">'+b.brand+' &middot; '+b.type+'</div>'+
         '<h3>'+b.name+'</h3>'+

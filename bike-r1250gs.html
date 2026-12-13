@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BMW R1250GS Triple Black Rental | RNR BIGBIKES RENTAL</title>
-<meta name="description" content="Rent the BMW R1250GS Triple Black (1254cc Adventure) in Quezon City — specs, rates, live availability and online booking. Delivery up to 200 km.">
+<title>BMW R1250 GS Adventure (GSA) Rental | RNR BIGBIKES RENTAL</title>
+<meta name="description" content="Rent the BMW R1250 GS Adventure (GSA) (1254cc Adventure) in Quezon City — specs, rates, live availability and online booking. Delivery up to 200 km.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -20,11 +20,11 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://rnrbigbikesrental.com/bike-r1250gs.html">
 <meta property="og:site_name" content="RNR BIGBIKES RENTAL">
-<meta property="og:title" content="BMW R1250GS Triple Black Rental | RNR BIGBIKES RENTAL">
-<meta property="og:description" content="Rent the BMW R1250GS Triple Black (1254cc Adventure) in Quezon City — specs, rates, live availability and online booking. Delivery up to 200 km.">
+<meta property="og:title" content="BMW R1250 GS Adventure (GSA) Rental | RNR BIGBIKES RENTAL">
+<meta property="og:description" content="Rent the BMW R1250 GS Adventure (GSA) (1254cc Adventure) in Quezon City — specs, rates, live availability and online booking. Delivery up to 200 km.">
 <meta property="og:image" content="https://rnrbigbikesrental.com/assets/bikes/r1250gs.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="BMW R1250GS Triple Black Rental | RNR BIGBIKES RENTAL">
+<meta name="twitter:title" content="BMW R1250 GS Adventure (GSA) Rental | RNR BIGBIKES RENTAL">
 <meta name="twitter:image" content="https://rnrbigbikesrental.com/assets/bikes/r1250gs.jpg">
 </head>
 <body>
@@ -79,7 +79,7 @@
         </div>
         <div class="avail-box">
           <div class="avail-h">📅 Availability</div>
-          <div data-avail-cal="r1250gs" data-label="BMW R1250GS Triple Black (1254cc)"></div>
+          <div data-avail-cal="r1250gs" data-label="BMW R1250 GS Adventure (GSA) (1254cc)"></div>
           <p class="avail-status">Loading booked dates…</p>
           <a class="btn sm" href="rates.html?bike=r1250gs#booking" style="margin-top:6px">Book Your Dates</a>
         </div>
@@ -138,7 +138,7 @@
   document.getElementById('pBrand').textContent=b.brand;
   document.getElementById('pName').textContent=b.name;
   document.getElementById('pBlurb').textContent=b.blurb;
-  document.getElementById('pTags').innerHTML=[b.ccLabel,b.type,b.klass].map(function(t){return '<span class="pill-tag">'+t+'</span>';}).join('');
+  document.getElementById('pTags').innerHTML=[b.ccLabel,b.type,b.klass].map(function(t){return '<span class="pill-tag">'+t+'</span>';}).join('')+(rnrBookedNote(b)?'<span class="pill-tag booked-pill">'+rnrBookedNote(b)+'</span>':'');
 
   function rateHTML(bike){
     if(bike.rates&&bike.rates.length){

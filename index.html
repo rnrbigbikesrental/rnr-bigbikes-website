@@ -73,7 +73,7 @@ var h=location.hash.slice(1);if(m[h])location.replace(m[h]+'.html#'+h);})();
 <body>
 
 <div class="promo-bar" id="promoBar">
-  🏍️ RATES START AT ₱2,499/DAY — PROMOS &amp; SEASONAL OFFERS ONGOING. Slots fill fast, book online now! &nbsp;<a href="rates.html#booking">Book now</a>
+  🏍️ RATES START AT ₱2,799/DAY — PROMOS &amp; SEASONAL OFFERS ONGOING. Slots fill fast, book online now! &nbsp;<a href="rates.html#booking">Book now</a>
   <button class="x" onclick="document.getElementById('promoBar').style.display='none'" aria-label="Close">&times;</button>
 </div>
 
@@ -141,7 +141,7 @@ var h=location.hash.slice(1);if(m[h])location.replace(m[h]+'.html#'+h);})();
 <section class="stats-bar">
   <div class="wrap stats-grid">
     <div class="stat"><b>400&ndash;1300<span>cc</span></b><span class="lbl">Engine Range</span></div>
-    <div class="stat"><b>&#8369;2,499<span>/day</span></b><span class="lbl">Rates Start At</span></div>
+    <div class="stat"><b>&#8369;2,799<span>/day</span></b><span class="lbl">Rates Start At</span></div>
     <div class="stat"><b>24/7<span></span></b><span class="lbl">By Appointment</span></div>
     <div class="stat"><b>100%<span></span></b><span class="lbl">Recommended &middot; 20+ Reviews</span></div>
   </div>
@@ -293,8 +293,7 @@ var h=location.hash.slice(1);if(m[h])location.replace(m[h]+'.html#'+h);})();
   // featured bikes on the homepage — edit this list to change them (ids from assets/bikes.js)
   var FEATURED=['zx6r','cbr650r','z1000','ninja400-krt','venturi500','rninet'];
   // new unit, not bookable yet — shows as "Coming Soon" (set to null to hide)
-  var COMING_SOON={brand:'Kymco',type:'Maxi-Scooter',name:'Xciting VS400 (Grey/Orange)',ccLabel:'400cc',photo:'assets/bikes/xciting-vs400.jpg',
-    meta:'400cc &middot; CVT automatic &middot; ABS + traction control'};
+  var COMING_SOON=null;   // e.g. {brand:'Kymco',type:'Scooter',name:'…',ccLabel:'400cc',photo:'assets/bikes/….jpg',meta:'…'}
   (function(){
     var g=document.getElementById('homeFleet'); if(!g||typeof BIKES==='undefined')return;
     var list=FEATURED.map(function(id){return BIKES.filter(function(b){return b.id===id;})[0];}).filter(Boolean);

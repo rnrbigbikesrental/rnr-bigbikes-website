@@ -138,7 +138,7 @@
   document.getElementById('pBrand').textContent=b.brand;
   document.getElementById('pName').textContent=b.name;
   document.getElementById('pBlurb').textContent=b.blurb;
-  document.getElementById('pTags').innerHTML=[b.ccLabel,b.type,b.klass].map(function(t){return '<span class="pill-tag">'+t+'</span>';}).join('');
+  document.getElementById('pTags').innerHTML=[b.ccLabel,b.type,b.klass].map(function(t){return '<span class="pill-tag">'+t+'</span>';}).join('')+(rnrBookedNote(b)?'<span class="pill-tag booked-pill">'+rnrBookedNote(b)+'</span>':'');
 
   function rateHTML(bike){
     if(bike.rates&&bike.rates.length){

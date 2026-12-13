@@ -18,8 +18,8 @@
   var sel = $("bkBike");
   BIKES.forEach(function (b) {
     var o = document.createElement("option");
-    o.value = b.brand + " " + b.name + " (" + b.ccLabel + ")";
-    o.textContent = b.brand + " " + b.name + " — " + b.ccLabel;
+    o.value = b.brand + " " + b.name;
+    o.textContent = b.brand + " " + b.name + (rnrBookedNote(b) ? " — " + rnrBookedNote(b).replace("Fully", "fully") : "");
     o.dataset.id = b.id;
     sel.appendChild(o);
   });
@@ -140,10 +140,12 @@
   }
   function updDays() {
     var d = dates(), out = $("bkDays"), note = $("bkDaysNote");
-    if (!d) { out.value = ""; note.textContent = ""; return; }
-    var hrs = Math.round((RNR_AVAIL.ph(d[1]) - RNR_AVAIL.ph(d[0])) / 36e5), days = Math.max(1, Math.ceil(hrs / 24));
+    if (!d) { out.value = ""; note.textContent = ""; estimate(); return; }
+    var hrs = (RNR_AVAIL.ph(d[1]) - RNR_AVAIL.ph(d[0])) / 36e5, days = Math.max(1, Math.floor(hrs / 24)),
+        extra = hrs < 24 ? 0 : Math.ceil(hrs - days * 24 - 1e-9);
     out.value = days;
-    note.textContent = hrs % 24 ? hrs + " hours in total — we'll confirm the exact days and any excess hours in your quote." : "";
+    note.textContent = hrs < 24 ? "Less than 24 hours counts as 1 day." :
+      (extra ? days + (days > 1 ? " days" : " day") + " + " + extra + (extra > 1 ? " hours" : " hour") + " extension (charged per hour)." : "");
     route();
   }
   function checkClash() {   // true = the picked dates overlap a booking of this bike
@@ -153,7 +155,7 @@
     w.style.display = hits.length ? "block" : "none";
     return hits.length > 0;
   }
-  sel.addEventListener("change", refreshRanges);
+  sel.addEventListener("change", function () { refreshRanges(); estimate(); });
   RNR_AVAIL.load(function (list) { window._rnrAvail = list; refreshRanges(); });
 
   /* ---------- destinations (multi-select, road km from the shop) ---------- */
@@ -221,14 +223,35 @@
   function route() {
     var idx = chosen.filter(function (id) { return id !== "metro"; }).map(function (id) { return DMAP[id].i; });
     var out = $("bkRoute");
-    if (!idx.length) { routeKm = ""; out.innerHTML = ""; return; }
+    if (!idx.length) { routeKm = ""; out.innerHTML = ""; estimate(); return; }
     var r = bestLoop(idx), byI = {}; RNR_DESTS.forEach(function (d) { byI[d.i] = d; });
     routeKm = r.km;
     var days = Number($("bkDays").value) || 0;
     out.innerHTML = "🧭 <b>Estimated route:</b> Shop → " + r.order.map(function (i) { return esc(byI[i].name.split(" (")[0]); }).join(" → ") +
       " → Shop ≈ <b>" + r.km + " km</b> round trip" + (days ? " (≈ " + Math.round(r.km / days) + " km/day)" : "") +
       '.<br><small>Most rates include a daily km allowance (150 or 250 km/day); some bikes are unlimited km. Extra km beyond the allowance are charged per km — see Excess Usage above. Distances are estimates.</small>';
+    estimate();
   }
+
+  /* ---------- price estimate (rental + km over + extension hours + helmets/jackets) ---------- */
+  function peso(n) { return "₱" + Math.round(n).toLocaleString("en-US"); }
+  function estimate() {
+    var box = $("bkEstimate"); if (!box) return;
+    var d = dates(), b = BIKES.filter(function (x) { return x.id === bikeId(); })[0];
+    var e = d && b ? rnrEstimate(b, (RNR_AVAIL.ph(d[1]) - RNR_AVAIL.ph(d[0])) / 36e5, routeKm, $("bkHelmets").value) : null;
+    if (!e) { box.hidden = true; box.innerHTML = ""; return; }
+    var rows = [[e.days + (e.days > 1 ? " days" : " day") + " × " + peso(e.dayRate) + " <small>(" + esc(e.pkg) + ")</small>", e.rental]];
+    if (e.extraH) rows.push([e.extraH + (e.extraH > 1 ? " hours" : " hour") + " extension × " + peso(e.hrRate), e.extFee]);
+    if (e.kmOver) rows.push(["≈ " + e.kmOver + " km over the allowance × " + peso(e.kmRate), e.kmFee]);
+    if (e.helmets) rows.push([e.helmets + " helmet/jacket × " + peso(e.helmetRate) + "/day × " + e.days, e.helmetFee]);
+    box.innerHTML = '<div class="est-h">💰 Estimated Rental Cost</div>' +
+      rows.map(function (r) { return '<div class="est-row"><span>' + r[0] + '</span><b>' + peso(r[1]) + '</b></div>'; }).join("") +
+      '<div class="est-row est-total"><span>Estimate</span><b>' + peso(e.total) + '</b></div>' +
+      '<small>Plus delivery / pick-up fee if any, and the refundable security deposit. Vouchers are taken off in your quote. ' +
+      (routeKm ? "Km are estimated from your route." : "Add your destination for a km estimate.") + ' We confirm the final amount before you pay.</small>';
+    box.hidden = false;
+  }
+  $("bkHelmets").addEventListener("input", estimate);
   drawChips();
 
   /* ---------- delivery address: province → city → barangay → ZIP, map pin ---------- */
@@ -264,12 +287,15 @@
     var c = this.value !== "" && city();
     fillSelect($("bkBrgy"), "— Barangay —", c ? c.b.map(function (b) { var n = Array.isArray(b) ? b[0] : b; return [n, n]; }) : []);
     $("bkZip").value = c ? c.z : "";
+    autoPin();
   });
   $("bkBrgy").addEventListener("change", function () {
     var c = city(); if (!c) return;
     var hit = c.b.filter(function (b) { return Array.isArray(b) && b[0] === $("bkBrgy").value; })[0];
     $("bkZip").value = hit ? hit[1] : c.z;
+    autoPin();
   });
+  $("bkStreet").addEventListener("change", autoPin);
   function fullAddress() {
     var c = city(), prov = provData ? provData.p : "";
     return [smartCaps($("bkStreet").value), $("bkBrgy").value ? "Brgy. " + $("bkBrgy").value : "", c ? cityLabel(c.n) : "", prov].filter(Boolean).join(", ") +
@@ -277,7 +303,7 @@
   }
 
   // Map pin (OpenStreetMap + Leaflet, loaded only when delivery is chosen)
-  var map = null, marker = null, pin = "";
+  var map = null, marker = null, pin = "", pinByHand = false, pendingPin = null;
   function loadMap() {
     if (map || window._rnrLeafletLoading) return;
     window._rnrLeafletLoading = true;
@@ -286,24 +312,56 @@
     s.onload = initMap; s.onerror = function () { $("bkMapNote").textContent = "Map couldn't load — the address above is enough."; };
     document.head.appendChild(s);
   }
-  function setPin(lat, lng, zoom) {
+  function setPin(lat, lng, zoom, note) {
     pin = lat.toFixed(6) + "," + lng.toFixed(6);
-    if (!marker) { marker = L.marker([lat, lng], { draggable: true }).addTo(map); marker.on("dragend", function () { var p = marker.getLatLng(); setPin(p.lat, p.lng); }); }
+    if (!marker) { marker = L.marker([lat, lng], { draggable: true }).addTo(map); marker.on("dragend", function () { var p = marker.getLatLng(); pinByHand = true; setPin(p.lat, p.lng); }); }
     else marker.setLatLng([lat, lng]);
     if (zoom) map.setView([lat, lng], zoom);
-    $("bkMapNote").innerHTML = "📍 Pin set. Drag it or tap the map to adjust. <button type=\"button\" class=\"link-btn\" id=\"bkPinClear\">Remove pin</button>";
-    $("bkPinClear").onclick = function () { map.removeLayer(marker); marker = null; pin = ""; $("bkMapNote").textContent = "Tap the map to drop a pin on your exact spot (optional)."; };
+    $("bkMapNote").innerHTML = (note || "📍 Pin set. Drag it or tap the map to adjust.") + " <button type=\"button\" class=\"link-btn\" id=\"bkPinClear\">Remove pin</button>";
+    $("bkPinClear").onclick = function () { map.removeLayer(marker); marker = null; pin = ""; pinByHand = true; $("bkMapNote").textContent = "Tap the map to drop a pin on your exact spot (optional)."; };
+  }
+
+  // Auto pin: look up the chosen address on OpenStreetMap (free) — street first, then barangay, then city.
+  // Skipped once the customer places the pin by hand (tap, drag or Use My Location).
+  var geoTimer = null, geoSeq = 0;
+  function geocode(q, cb) {
+    fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ph&accept-language=en&q=" + encodeURIComponent(q))
+      .then(function (r) { return r.json(); }).then(function (j) { cb(j && j[0] ? [Number(j[0].lat), Number(j[0].lon)] : null); })
+      .catch(function () { cb(null); });
+  }
+  function autoPin() {
+    if (pinByHand) return;
+    clearTimeout(geoTimer);
+    geoTimer = setTimeout(function () {
+      var c = city(); if (!c) return;
+      var prov = provData ? provData.p : "", town = cityLabel(c.n), brgy = $("bkBrgy").value, street = $("bkStreet").value.trim();
+      var tries = [];
+      if (street && brgy) tries.push([street + ", " + brgy + ", " + town + ", " + prov, 17, "📍 Pin placed from your address — drag it to your exact gate if needed."]);
+      if (brgy) tries.push([brgy + ", " + town + ", " + prov, 15, "📍 Pin placed at your barangay — drag it to your exact spot, or tap 📍 Use My Location."]);
+      tries.push([town + ", " + prov, 13, "📍 Pin placed at your city — please drag it to your exact spot, or tap 📍 Use My Location."]);
+      var seq = ++geoSeq;
+      $("bkMapNote").textContent = "Finding your address on the map…";
+      (function next(i) {
+        if (seq !== geoSeq || pinByHand) return;
+        if (i >= tries.length) { $("bkMapNote").textContent = "We couldn't find that address on the map — tap 📍 Use My Location or tap the map to drop the pin."; return; }
+        geocode(tries[i][0], function (ll) {
+          if (seq !== geoSeq || pinByHand) return;
+          if (!ll) { setTimeout(function () { next(i + 1); }, 1100); return; }   // OpenStreetMap asks for max 1 lookup per second
+          if (map) setPin(ll[0], ll[1], tries[i][1], tries[i][2]); else pendingPin = [ll[0], ll[1], tries[i][1], tries[i][2]];
+        });
+      })(0);
+    }, 700);
   }
   function initMap() {
     map = L.map("bkMap", { scrollWheelZoom: false }).setView([14.65, 121.05], 11);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
-    map.on("click", function (e) { setPin(e.latlng.lat, e.latlng.lng); });
-    setTimeout(function () { map.invalidateSize(); }, 200);
+    map.on("click", function (e) { pinByHand = true; setPin(e.latlng.lat, e.latlng.lng); });
+    setTimeout(function () { map.invalidateSize(); if (pendingPin && !pinByHand) setPin.apply(null, pendingPin); pendingPin = null; }, 200);
   }
   $("bkLocate").addEventListener("click", function () {
     if (!navigator.geolocation) { $("bkMapNote").textContent = "Your browser can't share location — tap the map instead."; return; }
     $("bkMapNote").textContent = "Finding your location…";
-    navigator.geolocation.getCurrentPosition(function (p) { if (map) setPin(p.coords.latitude, p.coords.longitude, 17); },
+    navigator.geolocation.getCurrentPosition(function (p) { pinByHand = true; geoSeq++; if (map) setPin(p.coords.latitude, p.coords.longitude, 17, "📍 Pin set to your current location. Drag it to adjust."); },
       function () { $("bkMapNote").textContent = "Location not allowed — tap the map to drop the pin instead."; }, { enableHighAccuracy: true, timeout: 12000 });
   });
 
@@ -332,7 +390,7 @@
     need("bkName", $("bkName").value.trim().split(" ").length >= 2, "Please enter your full name (first and last).");
     need("bkPhone", !!phoneValue(), ccSel.value === "+63" ? "Enter a PH mobile number, e.g. 0917 123 4567." : "Please check your number.");
     need("bkEmail", checkEmail(), "Please enter a valid email — we send your confirmation and invoice there.");
-    need("bkSocial", $("bkSocial").value.trim().length >= 3, "Please add your Facebook or Instagram (for verification).");
+    need("bkSocial", $("bkSocial").value.trim().length >= 3, "Please add a social media profile (for verification).");
     need("bkBike", !!sel.value, "Please choose a motorcycle.");
     need("bkPick", !!(fpPick ? fpPick.selectedDates[0] : $("bkPick").value), "Pick your pick-up date and time.");
     need("bkReturn", !!dates(), "Pick a return date/time after your pick-up.");
@@ -354,7 +412,7 @@
     var deliver = $("bkDelivery").value !== "No";
     var dests = chosen.map(destName); if ($("bkDestOther").value.trim()) dests.push(smartCaps($("bkDestOther").value));
     var data = {
-      formType: "booking", name: $("bkName").value.trim(), contact: phoneValue(), email: $("bkEmail").value.trim(), social: $("bkSocial").value.trim(),
+      formType: "booking", name: $("bkName").value.trim(), contact: phoneValue(), email: $("bkEmail").value.trim(), social: $("bkSocialType").value + ": " + $("bkSocial").value.trim(),
       bike: sel.value, bikeId: bikeId(), pickup: $("bkPick").value, ret: $("bkReturn").value, days: $("bkDays").value,
       destination: dests.join(" + "), routeKm: routeKm, helmets: $("bkHelmets").value, delivery: $("bkDelivery").value,
       address: deliver ? fullAddress() : smartCaps($("bkAddress").value), pin: deliver ? pin : "", voucher: code, notes: $("bkNotes").value.trim()
@@ -382,20 +440,21 @@
     var box = $("bkResult"); box.style.display = "block"; box.scrollIntoView({ block: "center" });
     ["bkName", "bkPhone", "bkEmail", "bkSocial", "bkDays", "bkDestOther", "bkHelmets", "bkAddress", "bkStreet", "bkZip", "bkNotes", "bkVoucher"].forEach(function (id) { var e = $(id); if (e) e.value = ""; });
     if (fpPick) fpPick.clear(); if (fpRet) fpRet.clear();
-    chosen = []; drawChips(); route(); $("bkVoucherMsg").textContent = ""; $("bkEmailHint").innerHTML = ""; $("bkDaysNote").textContent = "";
+    chosen = []; drawChips(); route(); $("bkSocialType").selectedIndex = 0; $("bkVoucherMsg").textContent = ""; $("bkEmailHint").innerHTML = ""; $("bkDaysNote").textContent = "";
   }
 
   // The chosen bike is taken: suggest free bikes (same engine class first)
   function showAlternatives(data, busy) {
     var chosenBike = BIKES.filter(function (b) { return b.id === data.bikeId; })[0];
-    var free = BIKES.filter(function (b) { return busy.indexOf(b.id) < 0 && busy.indexOf(b.brand + " " + b.name + " (" + b.ccLabel + ")") < 0 && b.id !== data.bikeId; });
+    var pick = dates() ? dates()[0] : new Date(), lock = function (b) { var t = RNR_AVAIL.bookedUntil(b); return t && t > pick; };
+    var free = BIKES.filter(function (b) { return busy.indexOf(b.id) < 0 && busy.indexOf(b.brand + " " + b.name) < 0 && busy.indexOf(b.brand + " " + b.name + " (" + b.ccLabel + ")") < 0 && b.id !== data.bikeId && !lock(b) && b.rates && b.rates.length; });
     if (chosenBike) free.sort(function (a, b) { return (b.klass === chosenBike.klass) - (a.klass === chosenBike.klass); });
     $("bkBusyBike").textContent = data.bike || "That bike";
     var alts = $("bkAlts"); alts.innerHTML = "";
     free.slice(0, 6).forEach(function (b) {
       var btn = document.createElement("button"); btn.type = "button"; btn.className = "chip-btn";
-      btn.textContent = b.brand + " " + b.name + " · " + b.ccLabel;
-      btn.onclick = function () { sel.value = b.brand + " " + b.name + " (" + b.ccLabel + ")"; refreshRanges(); $("bkBusy").style.display = "none"; sel.scrollIntoView({ block: "center" }); };
+      btn.textContent = b.brand + " " + b.name;
+      btn.onclick = function () { sel.value = b.brand + " " + b.name; refreshRanges(); estimate(); $("bkBusy").style.display = "none"; sel.scrollIntoView({ block: "center" }); };
       alts.appendChild(btn);
     });
     if (!free.length) alts.textContent = "All bikes are booked on those dates — try other dates or chat with us.";

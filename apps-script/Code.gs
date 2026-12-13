@@ -58,7 +58,7 @@ const CFG = {
   METHODS: ['GCash', 'BDO', 'UnionBank', 'GoTyme', 'EastWest', 'PayPal', 'Cash'],
   // Statuses that make a bike unavailable for those dates
   // Minutes the bike needs between one return and the next pick-up (cleaning, checking, delivery)
-  GAP_MINUTES: 30,
+  GAP_MINUTES: 60,
   BLOCKING: ['APPROVED', 'PAID-RESERVATION', 'PAID-FULL', 'DOCS-OK', 'BOOKED', 'MAINTENANCE'],
   // Statuses where the customer may upload IDs
   UPLOAD_OPEN: ['APPROVED', 'PAID-RESERVATION', 'PAID-FULL', 'DOCS-OK', 'BOOKED']
@@ -188,9 +188,9 @@ function handleBooking_(p) {
     const rows = bookings_();
     if (bike || bikeId) {
       const clash = rows.some(r => isBlocking_(r) && sameBike_(r, bikeId, bike) && overlaps_(r.Pickup, r.Return, pickup, ret));
-      if (clash) {
+      if (clash || blockedUntil_(bikeId, pickup)) {
         const busy = rows.filter(r => isBlocking_(r) && overlaps_(r.Pickup, r.Return, pickup, ret)).map(r => r.BikeId || r.Bike);
-        return { ok: true, available: false, busy: unique_(busy) };
+        return { ok: true, available: false, busy: unique_(busy.concat(clash ? [] : [bikeId])) };
       }
     }
     const voucher = clip_(p.voucher, 20).toUpperCase();
@@ -198,7 +198,7 @@ function handleBooking_(p) {
       const v = checkVoucher_(voucher, email, contact, '');
       if (!v.valid) return { ok: false, error: 'voucher', reason: v.reason };
     }
-    const days = Number(p.days) || Math.max(1, Math.ceil((ret - pickup) / 86400000));
+    const days = daysFor_(pickup, ret);
     const pin = /^-?\d{1,2}\.\d{3,7},-?\d{1,3}\.\d{3,7}$/.test(String(p.pin || '')) ? String(p.pin) : '';
     const ref = nextRef_();
     const row = {
@@ -251,7 +251,7 @@ function handleFeedback_(p) {
 function ownerPage_(action, b, sig) {
   const info = '<table class="t">' +
     tr_('Ref', b.Ref) + tr_('Status', b.Status) + tr_('Customer', b.Name) + tr_('Contact', b.Contact) + tr_('Email', b.Email || '—') +
-    tr_('Bike', b.Bike) + tr_('Pick-up', fmt_(b.Pickup)) + tr_('Return', fmt_(b.Return)) + tr_('Days', b.Days) +
+    tr_('Bike', b.Bike) + tr_('Pick-up', fmt_(b.Pickup)) + tr_('Return', fmt_(b.Return)) + tr_('Days', b.Days + (extraHours_(b.Pickup, b.Return) ? ' + ' + extraHours_(b.Pickup, b.Return) + ' h extension' : '')) +
     tr_('Destination', b.Destination) + (b['Route km'] ? tr_('Route (est.)', b['Route km'] + ' km round trip') : '') +
     tr_('Delivery', b.Delivery) + (b.Address ? tr_('Address', b.Address) : '') + (b['Social'] ? tr_('Social', b['Social']) : '') +
     (b.Voucher ? tr_('Voucher', b.Voucher) : '') + tr_('Notes', b.Notes) + '</table>' +
@@ -261,10 +261,13 @@ function ownerPage_(action, b, sig) {
 
   if (action === 'approve') {
     if (['REQUESTED', 'EXPIRED'].indexOf(b.Status) < 0) return page_('Already ' + b.Status, info + '<p>This booking is already <b>' + esc_(b.Status) + '</b>.</p>');
+    const est = estimate_(b);
     return page_('Approve ' + b.Ref, info +
-      '<label>Full total for this rental (₱)<input id="full" type="number" min="0" inputmode="numeric" placeholder="e.g. 8997"></label>' +
-      '<p class="hint">Rental + delivery/pick-up fees if any. Leave empty if not final yet — the customer can still pay the reservation.</p>' +
-      (b.Voucher ? '<p class="hint" style="color:#ffcf3a">🎟️ Voucher ' + esc_(b.Voucher) + ': ' + voucherPercent_(b.Voucher) + '% off the RENTAL fee (not deposit or delivery). Take it off before you type the full total.</p>' : '') +
+      (est ? '<table class="t">' + est.lines.map(l => tr_(l[0], peso_(l[1]))).join('') + tr_('Estimate', peso_(est.total)) + '</table>' +
+        '<label>Delivery / pick-up fee (₱)<input id="dlv" type="number" min="0" inputmode="numeric" placeholder="0" oninput="document.getElementById(\'full\').value=' + est.total + '+(Number(this.value)||0)"></label>' : '') +
+      '<label>Full total for this rental (₱)<input id="full" type="number" min="0" inputmode="numeric" placeholder="e.g. 8997"' + (est ? ' value="' + est.total + '"' : '') + '></label>' +
+      '<p class="hint">' + (est ? 'Filled in from the estimate above (rental + extension hours + km over the allowance + helmets/jackets' + (est.discount ? ' − voucher' : '') + ', plus the delivery fee you type). Change it if needed. ' : 'Rental + delivery/pick-up fees if any. ') + 'Leave empty if not final yet — the customer can still pay the reservation.</p>' +
+      (b.Voucher && !est ? '<p class="hint" style="color:#ffcf3a">🎟️ Voucher ' + esc_(b.Voucher) + ': ' + voucherPercent_(b.Voucher) + '% off the RENTAL fee (not deposit or delivery). Take it off before you type the full total.</p>' : '') +
       '<label>Reservation amount (₱)<input id="res" type="number" min="0" value="' + Number(b.Reservation || b.Days * CFG.RES_PER_DAY) + '"></label>' +
       '<button onclick="' + esc_(run('approveBooking', 'val(\'full\'),val(\'res\')'))+ '">✅ Approve &amp; send payment link</button>');
   }
@@ -574,6 +577,11 @@ function availability_() {
     to: r.Return.toISOString(),
     status: r.Status === 'MAINTENANCE' ? 'maintenance' : (r.Status === 'APPROVED' ? 'hold' : 'booked')
   }));
+  const info = bikeInfo_(), now = new Date();
+  Object.keys(info).forEach(id => {
+    const end = info[id].until ? parseDT_(info[id].until + ' 23:59') : null;
+    if (end && end > now) items.push({ bike: id, from: now.toISOString(), to: end.toISOString(), status: 'maintenance' });
+  });
   return { ok: true, updated: new Date().toISOString(), gap: CFG.GAP_MINUTES || 0, items: items };
 }
 
@@ -589,7 +597,7 @@ function invoicePdf_(b, invNo, type, amt, fee, via) {
 
   const days = Number(b.Days) || 1;
   const label = type === 'RESERVATION' ? 'Reservation for ' : (type === 'BALANCE' ? 'Balance payment for ' : 'Full payment for ');
-  const lines = [{ img: bikeImg, item: label + b.Bike, sub: fmt_(b.Pickup) + ' – ' + fmt_(b.Return) + ' · Ref ' + b.Ref +
+  const lines = [{ img: bikeImg, item: label + b.Bike, sub: fmt_(b.Pickup) + ' – ' + fmt_(b.Return) + (extraHours_(b.Pickup, b.Return) ? ' (' + days + (days > 1 ? ' days' : ' day') + ' + ' + extraHours_(b.Pickup, b.Return) + ' h extension)' : '') + ' · Ref ' + b.Ref +
     (b.Voucher ? ' · Voucher ' + b.Voucher + ' (' + voucherPercent_(b.Voucher) + '% off rental) applied' : ''), unit: 'days', qty: days, cost: amt / days, total: amt }];
   if (fee) lines.push({ img: '', item: 'PayPal processing fee (5%)', sub: '', unit: '', qty: 1, cost: fee, total: fee });
   const total = amt + fee, today = fmtD_(new Date()), B = CFG.BUSINESS;
@@ -997,9 +1005,9 @@ const BIKE_LIST = [
   ['z1000', 'Kawasaki Z1000 (1043cc)'], ['zx6r', 'Kawasaki Ninja ZX-6R (636cc)'], ['zx4rr', 'Kawasaki Ninja ZX-4RR (399cc)'],
   ['z650', 'Kawasaki Z650 (649cc)'], ['ninja400-krt', 'Kawasaki Ninja 400 (Black/Green KRT) (399cc)'],
   ['ninja400-gold', 'Kawasaki Ninja 400 (Black/Gold) (399cc)'], ['eliminator450', 'Kawasaki Eliminator 450 (451cc)'],
-  ['versys1000', 'Kawasaki Versys 1000 SE (1043cc)'], ['cbr650r', 'Honda CBR650R (649cc)'], ['cb400', 'Honda CB400 Super Four (Revo) (399cc)'],
+  ['versys1000', 'Kawasaki Versys 1000 SE (1043cc)'], ['cbr650r', 'Honda CBR650R (649cc)'], ['cb400', 'Honda CB400 Super Four (Revo) (399cc)'], ['xciting-vs400', 'Kymco Xciting VS400 (Grey/Orange) (400cc)'],
   ['cb1300', 'Honda CB1300 Super Four (1284cc)'], ['venturi500', 'Bristol Venturi 500 (471cc)'], ['trk502x', 'Benelli TRK 502X (500cc)'],
-  ['450srs', 'CFMoto 450SR-S (449cc)'], ['r1250gs', 'BMW R1250GS Triple Black (1254cc)'], ['rninet', 'BMW R nineT (R9T 1200) (1170cc)'],
+  ['450srs', 'CFMoto 450SR-S (449cc)'], ['r1250gs', 'BMW R1250 GS Adventure (GSA) (1254cc)'], ['rninet', 'BMW R nineT (R9T 1200) (1170cc)'],
   ['burgman400', 'Suzuki Burgman 400 (400cc)']];
 const STAFF_STATUSES = ['BOOKED', 'PAID-RESERVATION', 'PAID-FULL'];
 const STAFF_ACTIVE = ['REQUESTED', 'APPROVED', 'PAID-RESERVATION', 'PAID-FULL', 'DOCS-OK', 'BOOKED', 'MAINTENANCE'];
@@ -1038,6 +1046,61 @@ function bikes_() {
   } catch (e) { if (!list.length) list = BIKE_LIST; }
   return list;
 }
+/** Prices, extension rates and bookedUntil per bike, read from the website's assets/bikes.js (cached 6 hours). */
+function bikeInfo_() {
+  const cache = CacheService.getScriptCache(), c = cache.get('bikeinfo');
+  if (c) { try { return JSON.parse(c); } catch (e) {} }
+  const out = {};
+  try {
+    const r = UrlFetchApp.fetch(siteUrl_() + '/assets/bikes.js', { muteHttpExceptions: true });
+    if (r.getResponseCode() === 200) {
+      r.getContentText().split(/\n\s*\{\s*\n\s*id:"/).slice(1).forEach(chunk => {
+        const id = chunk.slice(0, chunk.indexOf('"')), rates = [], rm = /rates:\[([^\]]*)\]/.exec(chunk);
+        if (rm) { const re = /label:"([^"]*)",\s*price:"([^"]*)"/g; let m; while ((m = re.exec(rm[1]))) rates.push({ label: m[1], price: m[2] }); }
+        const em = /ext:\{\s*km:(\d+),\s*hr:(\d+)\s*\}/.exec(chunk), um = /bookedUntil:"(\d{4}-\d{2}-\d{2})"/.exec(chunk);
+        out[id] = { rates: rates, ext: em ? { km: Number(em[1]), hr: Number(em[2]) } : null, until: um ? um[1] : '' };
+      });
+    }
+  } catch (e) {}
+  if (Object.keys(out).length) { try { cache.put('bikeinfo', JSON.stringify(out), 21600); } catch (e) {} }
+  return out;
+}
+/** End of the website block (bookedUntil) if it covers this pick-up, else null. */
+function blockedUntil_(bikeId, pickup) {
+  const i = bikeInfo_()[String(bikeId || '')];
+  if (!i || !i.until) return null;
+  const end = parseDT_(i.until + ' 23:59');
+  return end && end > new Date() && (!(pickup instanceof Date) || pickup < end) ? end : null;
+}
+/** Each full 24 hours = 1 day (minimum 1); leftover hours are extension hours. */
+function daysFor_(pickup, ret) { return Math.max(1, Math.floor((ret - pickup) / 86400000)); }
+function extraHours_(pickup, ret) {
+  if (!(pickup instanceof Date) || !(ret instanceof Date)) return 0;
+  const h = (ret - pickup) / 3600000;
+  return h < 24 ? 0 : Math.ceil(h - daysFor_(pickup, ret) * 24 - 1e-9);
+}
+function num_(x) { return Number(String(x || '').replace(/[^0-9.]/g, '')) || 0; }
+/** Price estimate for the approve page — same rules as rnrEstimate() in the website's bikes.js. */
+function estimate_(b) {
+  const info = bikeInfo_()[String(b.BikeId || '')];
+  if (!info || !info.rates.length || !(b.Pickup instanceof Date) || !(b.Return instanceof Date) || b.Return <= b.Pickup) return null;
+  const days = daysFor_(b.Pickup, b.Return), extraH = extraHours_(b.Pickup, b.Return);
+  const ext = info.ext || { km: 0, hr: 0 }, km = Math.max(0, Math.round(Number(b['Route km']) || 0));
+  let best = null;
+  info.rates.forEach(r => {
+    const limit = /unlimited/i.test(r.label) ? Infinity : num_(r.label), price = num_(r.price);
+    const over = limit === Infinity ? 0 : Math.max(0, km - limit * days), cost = price * days + over * ext.km;
+    if (!best || cost < best.cost || (cost === best.cost && price < best.price)) best = { label: r.label, price: price, over: over, cost: cost };
+  });
+  const h = Math.max(0, Math.round(Number(b.Helmets) || 0)), hRate = [500, 450, 400, 350][Math.min(days, 4) - 1];
+  const rental = best.price * days, pct = b.Voucher ? Number(voucherPercent_(b.Voucher)) || 0 : 0, discount = Math.round(rental * pct / 100);
+  const lines = [[days + (days > 1 ? ' days' : ' day') + ' × ' + peso_(best.price) + ' (' + best.label + ')', rental]];
+  if (extraH) lines.push([extraH + ' h extension × ' + peso_(ext.hr), extraH * ext.hr]);
+  if (best.over) lines.push(['≈ ' + best.over + ' km over × ' + peso_(ext.km), best.over * ext.km]);
+  if (h) lines.push([h + ' helmet/jacket × ' + peso_(hRate) + '/day × ' + days, h * hRate * days]);
+  if (discount) lines.push(['Voucher ' + b.Voucher + ' (' + pct + '% off rental)', -discount]);
+  return { days: days, extraH: extraH, lines: lines, discount: discount, total: lines.reduce((a, l) => a + l[1], 0) };
+}
 function staffWho_(who) { return clip_(who, 40) || 'staff'; }
 function stamp_() { return Utilities.formatDate(new Date(), CFG.TZ, 'MMM d, h:mm a'); }
 function addNote_(b, text) { return clip_((b['Staff notes'] ? String(b['Staff notes']) + '\n' : '') + text, 1000); }
@@ -1048,8 +1111,9 @@ function staffDT_(day, time) {
   return parseDT_(day + ' ' + t);
 }
 function clashesFor_(bikeId, bike, pickup, ret, exceptRef) {
-  return bookings_().filter(r => r.Ref !== exceptRef && isBlocking_(r) && sameBike_(r, bikeId, bike) && overlaps_(r.Pickup, r.Return, pickup, ret))
-    .map(r => (r.Ref || 'row ' + r._row) + ' · ' + (r.Status === 'MAINTENANCE' ? 'maintenance' : first_(r.Name)) + ' · ' + fmt_(r.Pickup) + ' → ' + fmt_(r.Return));
+  const until = blockedUntil_(bikeId, pickup);
+  return (until ? ['Website shows this bike fully booked until ' + fmt_(until) + ' (bookedUntil in assets/bikes.js)'] : []).concat(bookings_().filter(r => r.Ref !== exceptRef && isBlocking_(r) && sameBike_(r, bikeId, bike) && overlaps_(r.Pickup, r.Return, pickup, ret))
+    .map(r => (r.Ref || 'row ' + r._row) + ' · ' + (r.Status === 'MAINTENANCE' ? 'maintenance' : first_(r.Name)) + ' · ' + fmt_(r.Pickup) + ' → ' + fmt_(r.Return)));
 }
 function staffRow_(b) {
   const d = x => x instanceof Date ? Utilities.formatDate(x, CFG.TZ, 'yyyy-MM-dd') : '';
@@ -1093,7 +1157,7 @@ function staffSave(k, d) {
     row = {
       'Ref': nextRef_(), 'Created': new Date(), 'Status': status, 'Name': maint ? 'Maintenance' : name,
       'Contact': clip_(String(d.contact || '').replace(/[^\d+ ]/g, ''), 20), 'Email': maint ? '' : email,
-      'Bike': bike[1], 'BikeId': bike[0], 'Pickup': pickup, 'Return': ret, 'Days': Math.max(1, Math.ceil((ret - pickup) / 86400000)),
+      'Bike': bike[1], 'BikeId': bike[0], 'Pickup': pickup, 'Return': ret, 'Days': daysFor_(pickup, ret),
       'Delivery': maint ? '' : clip_(d.delivery, 20), 'Address': maint ? '' : clip_(d.address, 300), 'Notes': clip_(d.notes, 1000),
       'Source': 'Staff', 'Staff notes': 'Added by ' + who + ' on ' + stamp_() + (clash.length ? ' (saved over a clash)' : '')
     };
@@ -1143,7 +1207,7 @@ function staffMove(k, ref, pDay, pTime, rDay, rTime, who, force, notify) {
   try {
     const clash = clashesFor_(b.BikeId, b.Bike, pickup, ret, b.Ref);
     if (clash.length && !force) return { ok: false, clash: clash };
-    update_(b, { 'Pickup': pickup, 'Return': ret, 'Days': Math.max(1, Math.ceil((ret - pickup) / 86400000)),
+    update_(b, { 'Pickup': pickup, 'Return': ret, 'Days': daysFor_(pickup, ret),
       'Staff notes': addNote_(b, 'Dates changed by ' + staffWho_(who) + ' on ' + stamp_() + ' (was ' + was + ')') });
   } finally { lock.releaseLock(); }
   syncCalendarSafe_();

@@ -1,7 +1,7 @@
 /* RNR BIGBIKES — booked dates from the booking script (no customer details).
    Used by the booking form (grey dates in the calendar) and the calendar on each bike page. */
 var RNR_AVAIL = (function () {
-  var GAP_MIN = 30;   // minutes between one return and the next pick-up (the booking script sends its own setting)
+  var GAP_MIN = 60;   // minutes between one return and the next pick-up (the booking script sends its own setting)
   var items = null, waiting = [], loading = false;
 
   function load(cb) {
@@ -10,7 +10,7 @@ var RNR_AVAIL = (function () {
     if (loading) return;
     loading = true;
     var api = typeof RNR_BOOKING_API !== "undefined" ? RNR_BOOKING_API : "";
-    function done(list) { items = list; loading = false; var w = waiting; waiting = []; w.forEach(function (f) { f(items); }); }
+    function done(list) { items = list.concat(blocked()); loading = false; var w = waiting; waiting = []; w.forEach(function (f) { f(items); }); }
     if (!api || !window.fetch) { done([]); return; }
     fetch(api + "?a=availability")
       .then(function (r) { return r.json(); })
@@ -27,6 +27,19 @@ var RNR_AVAIL = (function () {
   }
 
   // Booked ranges for one bike. id = "z650", label = "Kawasaki Z650 (649cc)"
+  // Bikes marked bookedUntil:"YYYY-MM-DD" in assets/bikes.js show as fully booked up to the end of that day (PH time)
+  function blocked() {
+    if (typeof BIKES === "undefined") return [];
+    return BIKES.filter(function (b) { return b.bookedUntil; }).map(function (b) {
+      return { bike: b.id, from: new Date(Date.now() - 86400000), to: new Date(b.bookedUntil + "T23:59:59+08:00"), status: "maintenance" };
+    }).filter(function (x) { return !isNaN(x.to) && x.to > new Date(); });
+  }
+  function bookedUntil(b) {
+    if (!b || !b.bookedUntil) return null;
+    var t = new Date(b.bookedUntil + "T23:59:59+08:00");
+    return isNaN(t) || t < new Date() ? null : t;
+  }
+
   function forBike(list, id, label) {
     id = String(id || "").toLowerCase(); label = String(label || "").toLowerCase();
     return (list || []).filter(function (x) {
@@ -63,7 +76,7 @@ var RNR_AVAIL = (function () {
   function tm(d) { var x = php(d), h = x.getUTCHours(), m = x.getUTCMinutes(); return (h % 12 || 12) + (m ? ":" + (m < 10 ? "0" : "") + m : "") + " " + (h < 12 ? "AM" : "PM"); }
   function dt(d) { var x = php(d); return MON[x.getUTCMonth()] + " " + x.getUTCDate() + ", " + tm(d); }
   function dayName(date) { return MON[date.getMonth()] + " " + date.getDate(); }   // a calendar cell's date
-  function gapNote() { return GAP_MIN ? " (times include " + GAP_MIN + " minutes to prepare the bike between rentals)" : ""; }
+  function gapNote() { return GAP_MIN ? " (times include " + (GAP_MIN % 60 ? GAP_MIN + " minutes" : (GAP_MIN === 60 ? "1 hour" : GAP_MIN / 60 + " hours")) + " to prepare the bike between rentals)" : ""; }
   function rangeText(r) { return dt(r.from) + " → " + dt(r.to); }
 
   // Booked hours on a part-booked day, e.g. "booked until 2 PM" / "booked from 10 AM" / "booked 10 AM – 2 PM"
@@ -129,5 +142,5 @@ var RNR_AVAIL = (function () {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderCals); else renderCals();
 
   return { load: load, forBike: forBike, dayState: dayState, clash: clash, clashes: clashes, ph: ph,
-           dayMessage: dayMessage, gapNote: gapNote, paintDay: paintDay, legend: legend, rangeText: rangeText };
+           dayMessage: dayMessage, gapNote: gapNote, paintDay: paintDay, legend: legend, rangeText: rangeText, bookedUntil: bookedUntil };
 })();
