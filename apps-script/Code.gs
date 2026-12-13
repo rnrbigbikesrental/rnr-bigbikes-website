@@ -220,7 +220,7 @@ function handleBooking_(p) {
       'Ref': ref, 'Created': new Date(), 'Status': 'REQUESTED', 'Name': name, 'Contact': contact, 'Email': email,
       'Address': clip_(p.address, 300), 'Bike': bike, 'BikeId': bikeId, 'Pickup': pickup, 'Return': ret, 'Days': days,
       'Destination': clip_(p.destination, 300), 'Helmets': clip_(p.helmets, 4), 'Delivery': clip_(p.delivery, 10),
-      'Notes': clip_(p.notes, 1000), 'Reservation': days * CFG.RES_PER_DAY, 'Source': 'Website',
+      'Notes': clip_(p.notes, 1000), 'Reservation': days * CFG.RES_PER_DAY, 'Source': sourceOf_(p.src),
       'Social': clip_(p.social, 200), 'Route km': Number(p.routeKm) > 0 ? Math.round(Number(p.routeKm)) : '', 'Map pin': pin, 'Voucher': voucher
     };
     appendBooking_(row);
@@ -997,8 +997,16 @@ function footer_() {
   const B = CFG.BUSINESS;
   return '<p style="color:#777;font-size:13px;margin-top:24px">— ' + B.name + ' · ' + B.address + '<br>Call/Text ' + B.phone + ' · <a href="' + B.messenger + '">Messenger</a> · <a href="' + siteUrl_() + '">' + siteUrl_().replace(/^https?:\/\//, '') + '</a></p>';
 }
+// Where a website booking came from (e.g. "Website · Facebook/Instagram ad · Dec test · video1"), sent by the site.
+function sourceOf_(src) {
+  const s = String(src || '').replace(/[^\w .·:()\/&+-]/g, '').trim().slice(0, 100);
+  return s ? 'Website · ' + s : 'Website';
+}
+
 function notifyOwnerNew_(r) {
-  const rows = [['Ref', r.Ref], ['Customer', r.Name], ['Contact', r.Contact], ['Email', r.Email || '—'], ['Social', r['Social']], ['Bike', r.Bike || '—'],
+  const from = String(r.Source || '').replace(/^Website( · )?/, '');
+  const rows = [['Ref', r.Ref], ['Customer', r.Name], ['Contact', r.Contact], ['Email', r.Email || '—'], ['Social', r['Social']],
+    ['Came from', from], ['Bike', r.Bike || '—'],
     ['Pick-up', fmt_(r.Pickup)], ['Return', fmt_(r.Return)], ['Days', r.Days], ['Destination', r.Destination],
     ['Route (est.)', r['Route km'] ? r['Route km'] + ' km round trip' : ''], ['Delivery', r.Delivery],
     ['Address', r.Address], ['Map pin', r['Map pin'] ? mapUrl_(r['Map pin']) : ''], ['Helmets', r.Helmets],

@@ -341,10 +341,12 @@
 
   /* ---------- price estimate (rental + km over + extension hours + helmets/jackets) ---------- */
   function peso(n) { return "₱" + Math.round(n).toLocaleString("en-US"); }
+  var lastEstimate = 0;
   function estimate() {
     var box = $("bkEstimate"); if (!box) return;
     var d = dates(), b = BIKES.filter(function (x) { return x.id === bikeId(); })[0];
     var e = d && b ? rnrEstimate(b, (RNR_AVAIL.ph(d[1]) - RNR_AVAIL.ph(d[0])) / 36e5, routeKm, $("bkHelmets").value) : null;
+    lastEstimate = e ? e.total : 0;
     if (!e) { box.hidden = true; box.innerHTML = ""; return; }
     var rows = [[e.days + (e.days > 1 ? " days" : " day") + " × " + peso(e.dayRate) + " <small>(" + esc(e.pkg) + ")</small>", e.rental]];
     if (e.extraH) rows.push([e.extraH + (e.extraH > 1 ? " hours" : " hour") + " extension × " + peso(e.hrRate), e.extFee]);
@@ -608,6 +610,13 @@
   }
   $("bkVoucherBtn").addEventListener("click", function () { checkVoucher(); });
 
+  /* ---------- Meta: count once when someone starts filling in the form ---------- */
+  var started = false;
+  $("bkName").closest(".form-wrap").addEventListener("input", function () {
+    if (started) return; started = true;
+    if (window.fbq) fbq("track", "InitiateCheckout", { content_name: sel.value || "", content_type: "product", currency: "PHP" });
+  });
+
   /* ---------- submit ---------- */
   function validate() {
     var first = null;
@@ -642,7 +651,7 @@
       bike: sel.value, bikeId: bikeId(), pickup: $("bkPick").value, ret: $("bkReturn").value, days: $("bkDays").value,
       destination: dests.join(" + "), routeKm: routeKm, helmets: $("bkHelmets").value, delivery: $("bkDelivery").value,
       address: deliver ? fullAddress() : smartCaps($("bkAddress").value), pin: deliver ? pin : "", voucher: code, notes: $("bkNotes").value.trim(),
-      website: $("bkWebsite") ? $("bkWebsite").value : ""
+      website: $("bkWebsite") ? $("bkWebsite").value : "", src: window.RNR_adSource ? RNR_adSource() : ""
     };
     $("bkBusy").style.display = "none";
     var btn = $("bkSubmit");
@@ -658,12 +667,13 @@
         return;
       }
       if (res.available === false) { showAlternatives(data, res.busy || []); return; }
-      bookingSent(res.ref);
+      bookingSent(res.ref, data);
     });
   };
 
-  function bookingSent(ref) {
-    if (window.fbq) fbq("track", "Lead");
+  function bookingSent(ref, data) {
+    if (window.fbq) fbq("track", "Lead", { content_name: data.bike, content_ids: [data.bikeId], content_type: "product",
+      value: lastEstimate || 0, currency: "PHP" });
     $("bkRef").textContent = ref ? "Your reference: " + ref + "." : "";
     var box = $("bkResult"); box.style.display = "block"; box.scrollIntoView({ block: "center" });
     ["bkName", "bkPhone", "bkEmail", "bkSocial", "bkDays", "bkDestOther", "bkHelmets", "bkAddress", "bkStreet", "bkZip", "bkLandmark", "bkArea", "bkMapQ", "bkNotes", "bkVoucher"].forEach(function (id) { var e = $(id); if (e) e.value = ""; });

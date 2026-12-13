@@ -189,3 +189,9 @@ the calendar yourself (without "Ref: RNR-…") are never touched. Cancelling now
   the customer sees "You've already sent a few booking requests…" and is asked to chat or call. Website feedback (not from the
   email link) is limited to **20 per hour**. "Bike already booked" checks don't count.
 - To change the limits: edit `SPAM` (just above `handleBooking_`) in Code.gs → Save → Deploy a **New version**.
+
+## Update: "Came from" on bookings (same paste + New version)
+- Website bookings now carry where the visitor came from. The `Source` column shows e.g.
+  `Website · Facebook/Instagram ad · Dec test · video1`, and new-booking alerts show a **Came from** line.
+- For this to name the campaign and ad, every Meta ad needs these **URL parameters** (Ads Manager → ad → Tracking → URL parameters):
+  `utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}`

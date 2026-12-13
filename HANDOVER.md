@@ -25,7 +25,7 @@ This document is for **whoever takes care of rnrbigbikesrental.com next**: a new
 | **Booking system** | Google Apps Script inside the bookings Google Sheet, on **rnrbigbikesrental@gmail.com** | Code copy in `apps-script/Code.gs`; guide in `apps-script/SETUP.md` |
 | **Alerts** | Telegram group (bot) + email to rnrbigbikesrental@gmail.com | Bot token is kept in Script properties only |
 | **Calendar** | Google Calendar "RNR Bookings" on the same Google account | The script keeps it in sync |
-| **Ads tracking** | Meta (Facebook) Pixel `1192031119999458` (RNR business portfolio) in `assets/site.js` | Starts when a page opens (see Privacy page) |
+| **Ads tracking** | Meta (Facebook) Pixel `1192031119999458` (RNR business portfolio) in `assets/site.js` | Starts when a page opens (see Privacy page). Events: PageView, ViewContent (bike pages), InitiateCheckout (booking form started), Lead (booking sent, with estimate), Contact (call / text / chat app chosen) |
 
 **The golden rules** (from the owner, still in force):
 1. Explain each change in simple words **before** making it.
@@ -94,7 +94,7 @@ There is no build step: edit a file, commit, and Netlify publishes it.
 | **Riders' Wall reviews** | `assets/reviews.js` + photos in `assets/reviews/` | Use real customer words only |
 | **Availability calendar** | `assets/availability.js` | Reads booked dates (no names) from the booking script |
 | **Where forms send data** | `assets/forms.js` | `RNR_BOOKING_API` = booking script web app address. `RNR_SHEET_ENDPOINT` is the **old** script (fallback only) |
-| **Pixel, cookie bar, site-wide bits** | `assets/site.js` | |
+| **Pixel, ad tracking, cookie bar** | `assets/site.js` | Also remembers which ad/site brought the visitor (30 days) and sends it with the booking. It shows as `Source` = "Website · Facebook/Instagram ad · campaign · ad" in the Sheet and "Came from" in alerts |
 | **Look and feel** | `assets/style.css` | |
 | **Payment QR codes** | `assets/pay/qr-*.jpg` | Keep the same file names |
 | **Delivery address lists** | `assets/address/*.json` | Provinces, cities, barangays, ZIP codes for the 16 delivery provinces |
@@ -279,6 +279,10 @@ Netlify → Deploys → pick the last good deploy → **Publish deploy**. This r
 - [ ] On a phone: check the Messenger link opens the right chat, try the 💬 app buttons, and call MMDA **(02) 136** to confirm it connects.
 - [ ] Turn on **2-step verification** for Google, GitHub, Netlify and Name.com. Check Name.com **auto-renew** before **28 July 2027**.
 - [ ] Take **real photos** of each unit for the bike pages (see "Photos" below).
+
+**Meta ads:** in every ad, set **URL parameters** to
+`utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}`
+so bookings show which campaign and ad they came from.
 
 **Developer:**
 - [ ] Security hardening that's left (section 9, *To do* list).
