@@ -2,7 +2,7 @@
 
 /* ===== Meta (Facebook) Pixel =====
    Paste your Pixel ID between the quotes below. Leave blank to disable. */
-var FB_PIXEL_ID = "28183779604608992";
+var FB_PIXEL_ID = "1192031119999458";   // RNR BIGBIKES RENTAL business portfolio (Dec 2026)
 
 (function () {
   if (!FB_PIXEL_ID) return;

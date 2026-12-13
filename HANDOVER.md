@@ -25,7 +25,7 @@ This document is for **whoever takes care of rnrbigbikesrental.com next**: a new
 | **Booking system** | Google Apps Script inside the bookings Google Sheet, on **rnrbigbikesrental@gmail.com** | Code copy in `apps-script/Code.gs`; guide in `apps-script/SETUP.md` |
 | **Alerts** | Telegram group (bot) + email to rnrbigbikesrental@gmail.com | Bot token is kept in Script properties only |
 | **Calendar** | Google Calendar "RNR Bookings" on the same Google account | The script keeps it in sync |
-| **Ads tracking** | Meta (Facebook) Pixel `28183779604608992` in `assets/site.js` | Starts when a page opens (see Privacy page) |
+| **Ads tracking** | Meta (Facebook) Pixel `1192031119999458` (RNR business portfolio) in `assets/site.js` | Starts when a page opens (see Privacy page) |
 
 **The golden rules** (from the owner, still in force):
 1. Explain each change in simple words **before** making it.
