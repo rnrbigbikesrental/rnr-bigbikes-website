@@ -245,7 +245,7 @@
     .sticky-call a{flex:1;text-align:center;padding:15px;font-family:var(--cond);text-transform:uppercase;letter-spacing:.1em;font-weight:700}
     .sticky-call .call{background:var(--rev);color:#fff}
     .sticky-call .fb{background:var(--ink-2);color:var(--bone);border-top:1px solid var(--line)}
-    body{padding-bottom:54px}
+    body:has(.sticky-call){padding-bottom:54px}
   }
   @media(max-width:560px){
     .units-grid{grid-template-columns:1fr}
@@ -431,7 +431,7 @@
 .cookie-bar a{color:var(--cyan-bright)}
 .cookie-bar .cookie-ok{background:var(--rev,#1fd9ff);color:#04222b;border:0;border-radius:40px;padding:10px 24px;font-family:var(--cond);text-transform:uppercase;letter-spacing:.08em;font-weight:700;font-size:.8rem;cursor:pointer;white-space:nowrap}
 .cookie-bar .cookie-ok:hover{filter:brightness(1.08)}
-@media(max-width:600px){.cookie-bar{left:8px;right:8px;bottom:76px}}
+@media(max-width:600px){.cookie-bar{left:8px;right:78px;bottom:12px}}
 
 /* FAQ accordion */
 .faq-list{max-width:840px;margin:0 auto}
@@ -507,7 +507,7 @@
 .tmoni .who{font-family:var(--cond);text-transform:uppercase;letter-spacing:.08em;font-size:.78rem;color:var(--smoke);margin-top:10px}
 
 /* floating action buttons */
-.fab{position:fixed;right:16px;bottom:74px;z-index:1400;display:flex;flex-direction:column;gap:10px}
+.fab{position:fixed;right:16px;bottom:20px;z-index:1400;display:flex;flex-direction:column;gap:10px}
 .fab a{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:1.3rem;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.4);transition:transform .15s}
 .fab a:hover{transform:scale(1.08)}
 .fab .call{background:linear-gradient(135deg,var(--cyan-bright),var(--rev-deep));color:#021018}
@@ -677,7 +677,6 @@
 .app-chip.whatsapp{background:#25d366;color:#06240f}
 .app-chip.viber{background:#7360f2}
 .app-chip.telegram{background:#229ed9}
-.app-chip.line{background:#06c755;color:#04230f}
 .app-chip.messenger{background:#0084ff}
 .btn.wa{background:#25d366;color:#06240f;box-shadow:none}
 .btn.wa:hover{filter:brightness(1.08)}
@@ -708,8 +707,6 @@
 .bike-card.soon .soon-logo{width:38%;border-radius:50%;opacity:.55}
 .bike-card.soon .soon-tag{position:absolute;top:10px;right:10px;background:var(--amber);color:#1a1200;font-family:var(--cond);font-weight:700;letter-spacing:.08em;font-size:.72rem;padding:4px 10px;border-radius:30px}
 @media(max-width:600px){.ct-grid{grid-template-columns:1fr}}
-.rnr-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:3000;max-width:min(92vw,460px);background:#06c755;color:#04230f;font-weight:600;font-size:.9rem;line-height:1.35;padding:12px 16px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:opacity .5s}
-.rnr-toast.out{opacity:0}
 
 /* ===== V2 booking form ===== */
 .lbl-note{text-transform:none;letter-spacing:0;color:var(--smoke)}
@@ -861,4 +858,13 @@
 .rnr-line-ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--cyan-bright),var(--rev-deep));color:#021018;flex:none}
 .rnr-sheet-foot{margin-top:6px;font-size:.88rem}
 .rnr-sheet-foot a{color:var(--cyan-bright)}
+.rnr-msgr{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;margin-bottom:6px;border-radius:12px;background:#0084ff;color:#fff;font-family:var(--cond);font-weight:700;text-transform:uppercase;letter-spacing:.08em;text-decoration:none}
+.rnr-msgr:hover,.rnr-msgr:focus{filter:brightness(1.1);outline:none}
+.rnr-msgr-note{color:var(--smoke);font-size:.76rem;margin:0 0 12px;text-align:center}
+.rnr-person{padding:12px 14px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
+.rnr-person-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.rnr-person-top b{font-family:var(--cond);letter-spacing:.06em;font-size:1.05rem}
+.rnr-person-top span{color:var(--smoke);font-size:.85rem;white-space:nowrap}
+.rnr-person .app-row{gap:5px}
+.rnr-person .app-chip{flex:1 1 auto;font-size:.7rem;padding:8px 7px;letter-spacing:.03em}
 html.rnr-sheet-open{overflow:hidden}
