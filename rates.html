@@ -237,10 +237,11 @@
         <div class="field"><label for="bkEmail">Email * <span class="lbl-note">(for your confirmation &amp; invoice)</span></label><input id="bkEmail" type="email" inputmode="email" placeholder="you@email.com" autocomplete="email" autocapitalize="off" spellcheck="false"><div class="fld-hint" id="bkEmailHint"></div></div>
         <div class="field"><label for="bkSocial">Facebook / Instagram * <span class="lbl-note">(for verification only)</span></label><input id="bkSocial" type="text" placeholder="Profile link or @username" autocapitalize="off" spellcheck="false"></div>
         <div class="field full"><label for="bkBike">Motorcycle Of Choice *</label><select id="bkBike"><option value="">— Select a bike —</option></select>
-          <div class="fld-hint">📅 Once you pick a bike, its booked dates turn grey in the calendar. A dot = booked for part of that day.</div></div>
+          <div class="fld-hint">📅 Once you pick a bike, the calendar shows its days in colour: <b class="c-free">green</b> = available, <b class="c-part">orange</b> = booked for part of the day, <b class="c-full">red</b> = fully booked.</div></div>
         <div class="field"><label for="bkPick">Pick-Up Date / Time *</label><input id="bkPick" type="text" placeholder="Tap to pick a date &amp; time" readonly></div>
         <div class="field"><label for="bkReturn">Return Date / Time *</label><input id="bkReturn" type="text" placeholder="Tap to pick a date &amp; time" readonly></div>
-        <div class="field full callout warn" id="bkClash" style="display:none;margin:0"><p>⚠️ This bike is already booked during part of your dates. Try other dates or another bike &mdash; or send anyway and we'll check the exact times.</p></div>
+        <div class="field full avail-status" id="bkDayNote" style="display:none;margin:0"></div>
+        <div class="field full callout warn" id="bkClash" style="display:none;margin:0"><p id="bkClashText"></p></div>
         <div class="field"><label for="bkDays">Number Of Days <span class="lbl-note">(auto)</span></label><input id="bkDays" type="text" readonly tabindex="-1" placeholder="Fills in from your dates"><div class="fld-hint" id="bkDaysNote"></div></div>
         <div class="field"><label for="bkHelmets">No. Of Helmet/s To Avail (if any)</label><input id="bkHelmets" type="number" min="0" max="4" inputmode="numeric" placeholder="0"></div>
         <div class="field full"><label>Destination/s <span class="lbl-note">(pick one or more)</span></label>

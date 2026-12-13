@@ -101,18 +101,37 @@
   function refreshRanges() {
     ranges = RNR_AVAIL.forBike(window._rnrAvail || [], bikeId(), sel.value);
     if (fpPick) fpPick.redraw(); if (fpRet) fpRet.redraw();
-    checkClash();
+    checkClash(); pickedNote();
   }
   function dayDisabled(d) { return !!bikeId() && RNR_AVAIL.dayState(d, ranges) === "full"; }
-  function dayCreate(dObj, dStr, fp, day) { if (bikeId() && RNR_AVAIL.dayState(day.dateObj, ranges) === "part") day.classList.add("bk-part"); }
+  function dayCreate(dObj, dStr, fp, day) { if (bikeId()) RNR_AVAIL.paintDay(day, ranges); }
+  // Note under the dates: what is booked on a tapped / picked day
+  function dayNote(m) {
+    var n = $("bkDayNote");
+    if (!m) { n.style.display = "none"; return; }
+    n.textContent = m.text; n.className = "field full avail-status is-" + m.cls; n.style.display = "block";
+  }
+  function pickedNote() {   // show the orange-day hours for the picked days (red never gets picked)
+    if (!bikeId()) { dayNote(null); return; }
+    var p = fpPick && fpPick.selectedDates[0], r = fpRet && fpRet.selectedDates[0], m = null;
+    [p, r].forEach(function (d) { if (d && !m && RNR_AVAIL.dayState(d, ranges) === "part") m = RNR_AVAIL.dayMessage(d, ranges); });
+    dayNote(m);
+  }
+  function calReady(s, str, fp) {
+    fp.calendarContainer.appendChild(RNR_AVAIL.legend());
+    fp.calendarContainer.addEventListener("click", function (e) {   // booked days can't be picked — still say why
+      var day = e.target.closest(".flatpickr-day.bk-full");
+      if (day && day.dateObj) dayNote(RNR_AVAIL.dayMessage(day.dateObj, ranges));
+    }, true);
+  }
   var fpPick = null, fpRet = null;
   if (typeof flatpickr !== "undefined") {
     var opts = { enableTime: true, dateFormat: "Y-m-d h:i K", minDate: "today", minuteIncrement: 30, disableMobile: true,
-      disable: [dayDisabled], onDayCreate: dayCreate, onChange: function () { updDays(); checkClash(); } };
+      disable: [dayDisabled], onDayCreate: dayCreate, onReady: calReady, onChange: function () { updDays(); checkClash(); pickedNote(); } };
     fpRet = flatpickr("#bkReturn", opts);
     fpPick = flatpickr("#bkPick", Object.assign({}, opts, { onChange: function (s) {
       if (s[0] && fpRet) { fpRet.set("minDate", s[0]); if (fpRet.selectedDates[0] && fpRet.selectedDates[0] <= s[0]) fpRet.clear(); }
-      updDays(); checkClash();
+      updDays(); checkClash(); pickedNote();
     } }));
   }
   function dates() {
@@ -127,9 +146,12 @@
     note.textContent = hrs % 24 ? hrs + " hours in total — we'll confirm the exact days and any excess hours in your quote." : "";
     route();
   }
-  function checkClash() {
-    var d = dates(), w = $("bkClash");
-    w.style.display = d && bikeId() && RNR_AVAIL.clash(ranges, d[0], d[1]) ? "block" : "none";
+  function checkClash() {   // true = the picked dates overlap a booking of this bike
+    var d = dates(), w = $("bkClash"), hits = d && bikeId() ? RNR_AVAIL.clashes(ranges, d[0], d[1]) : [];
+    if (hits.length) $("bkClashText").innerHTML = "⛔ <b>Not available:</b> this bike is already booked <b>" +
+      hits.map(RNR_AVAIL.rangeText).join("</b> and <b>") + "</b>. Please change your pick-up / return time or choose another bike &mdash; the request can't be sent with these dates.";
+    w.style.display = hits.length ? "block" : "none";
+    return hits.length > 0;
   }
   sel.addEventListener("change", refreshRanges);
   RNR_AVAIL.load(function (list) { window._rnrAvail = list; refreshRanges(); });
@@ -326,6 +348,7 @@
 
   window.submitBooking = function () {
     if (!validate()) return;
+    if (checkClash()) { $("bkClash").scrollIntoView({ block: "center" }); return; }
     var code = $("bkVoucher").value.trim().toUpperCase();
     if (code && code !== voucherOk) { checkVoucher(function (ok) { if (ok) window.submitBooking(); }); return; }
     var deliver = $("bkDelivery").value !== "No";

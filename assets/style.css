@@ -745,9 +745,25 @@
 .addr-title{font-family:var(--cond);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:12px;color:var(--cyan-bright)}
 .addr-map{height:260px;border-radius:10px;border:1px solid var(--line);background:#121317;z-index:1}
 .map-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}
-.flatpickr-day.bk-part{position:relative}
-.flatpickr-day.bk-part::after{content:"";position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--amber)}
-.flatpickr-day.flatpickr-disabled,.flatpickr-day.flatpickr-disabled:hover{color:rgba(255,255,255,.22);text-decoration:line-through}
+[hidden]{display:none!important}
+/* calendar day colours: green = available, orange = part of the day booked, red = fully booked */
+.flatpickr-day.flatpickr-disabled,.flatpickr-day.flatpickr-disabled:hover{color:rgba(255,255,255,.22)}
+.flatpickr-day.bk-free:not(.selected):not(.inRange):not(.prevMonthDay):not(.nextMonthDay){background:rgba(46,204,113,.16);border-color:rgba(46,204,113,.45)}
+.flatpickr-day.bk-part:not(.selected):not(.inRange),.flatpickr-day.bk-part.prevMonthDay,.flatpickr-day.bk-part.nextMonthDay{background:rgba(255,157,0,.32);border-color:#ff9d00;color:#fff}
+.flatpickr-calendar .flatpickr-day.flatpickr-disabled.bk-full,.flatpickr-calendar .flatpickr-day.flatpickr-disabled.bk-full:hover{background:rgba(231,76,60,.38);border-color:#e74c3c;color:#ffd5d0;text-decoration:line-through;cursor:not-allowed}
+.flatpickr-day.prevMonthDay.bk-free,.flatpickr-day.nextMonthDay.bk-free{background:none;border-color:transparent}
+.flatpickr-day.prevMonthDay.bk-part,.flatpickr-day.nextMonthDay.bk-part,.flatpickr-day.prevMonthDay.bk-full,.flatpickr-day.nextMonthDay.bk-full{opacity:.45}
+.avail-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;padding:8px 6px 10px;font-size:.78rem;color:#ddd}
+.avail-legend span{display:inline-flex;align-items:center;gap:5px}
+.avail-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.lg-free{background:rgba(46,204,113,.5);border:1px solid #2ecc71}
+.lg-part{background:rgba(255,157,0,.6);border:1px solid #ff9d00}
+.lg-full{background:rgba(231,76,60,.6);border:1px solid #e74c3c}
+.c-free{color:#2ecc71}.c-part{color:#ff9d00}.c-full{color:#ff6b5a}
+.avail-status.is-free{color:#7be3a6}
+.avail-status.is-part{color:#ffc266}
+.avail-status.is-full{color:#ff8a7d}
+#bkDayNote{font-size:.9rem;padding:2px 2px}
 /* bike page availability */
 .avail-box{margin-top:22px;border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
 .avail-h{font-family:var(--cond);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:10px}

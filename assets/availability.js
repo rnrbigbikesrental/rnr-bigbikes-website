@@ -46,10 +46,51 @@ var RNR_AVAIL = (function () {
     return st;
   }
 
-  function clash(ranges, a, b) {   // a, b = picked wall-clock times (Philippine time)
+  function clashes(ranges, a, b) {   // a, b = picked wall-clock times (Philippine time); returns the bookings in the way
     a = ph(a); b = ph(b);
-    for (var i = 0; i < ranges.length; i++) if (ranges[i].from < b && a < ranges[i].to) return true;
-    return false;
+    return ranges.filter(function (r) { return r.from < b && a < r.to; });
+  }
+  function clash(ranges, a, b) { return clashes(ranges, a, b).length > 0; }
+
+  /* ---------- wording (always Philippine time) ---------- */
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function php(d) { return new Date(d.getTime() + 8 * 3600000); }   // read with getUTC*
+  function tm(d) { var x = php(d), h = x.getUTCHours(), m = x.getUTCMinutes(); return (h % 12 || 12) + (m ? ":" + (m < 10 ? "0" : "") + m : "") + " " + (h < 12 ? "AM" : "PM"); }
+  function dt(d) { var x = php(d); return MON[x.getUTCMonth()] + " " + x.getUTCDate() + ", " + tm(d); }
+  function dayName(date) { return MON[date.getMonth()] + " " + date.getDate(); }   // a calendar cell's date
+  function rangeText(r) { return dt(r.from) + " → " + dt(r.to); }
+
+  // Booked hours on a part-booked day, e.g. "booked until 2 PM" / "booked from 10 AM" / "booked 10 AM – 2 PM"
+  function dayHours(date, ranges) {
+    var s = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - 8 * 3600000), e = new Date(s.getTime() + 86400000), out = [];
+    ranges.forEach(function (r) {
+      if (!(r.from < e && s < r.to)) return;
+      var a = r.from > s, b = r.to < e;
+      out.push(a && b ? "booked " + tm(r.from) + " – " + tm(r.to) : b ? "booked until " + tm(r.to) : "booked from " + tm(r.from));
+    });
+    return out.join(" and ");
+  }
+  // One-line message for a tapped day
+  function dayMessage(date, ranges) {
+    var st = dayState(date, ranges);
+    if (st === "full") return { cls: "full", text: "🟥 " + dayName(date) + " is fully booked for this bike. Please pick another date or another bike." };
+    if (st === "part") return { cls: "part", text: "🟧 " + dayName(date) + ": " + dayHours(date, ranges) + ". You can only book outside these hours — if your time overlaps, the request won't go through." };
+    return { cls: "free", text: "✅ " + dayName(date) + " is available." };
+  }
+
+  var today0 = new Date(); today0.setHours(0, 0, 0, 0);
+  // Colour a calendar cell: bk-full (red), bk-part (orange), bk-free (green)
+  function paintDay(day, ranges) {
+    if (day.dateObj < today0) return;
+    var st = dayState(day.dateObj, ranges) || "free";
+    if (st !== "full" && day.classList.contains("flatpickr-disabled")) return;   // e.g. return days before the pick-up
+    day.classList.add("bk-" + st);
+  }
+  function legend() {
+    var d = document.createElement("div");
+    d.className = "avail-legend";
+    d.innerHTML = '<span><i class="lg-free"></i>Available</span><span><i class="lg-part"></i>Partly booked</span><span><i class="lg-full"></i>Booked</span>';
+    return d;
   }
 
   // Inline calendar on bike pages: <div data-avail-cal="z650" data-label="Kawasaki Z650 (649cc)"></div>
@@ -59,17 +100,28 @@ var RNR_AVAIL = (function () {
     load(function (list) {
       [].forEach.call(els, function (el) {
         var ranges = forBike(list, el.getAttribute("data-avail-cal"), el.getAttribute("data-label"));
+        var note = el.parentNode.querySelector(".avail-status");
+        var defText = ranges.length ? "Tap a date to check it. Orange days are booked for part of the day; red days are fully booked." : "No bookings yet in the coming weeks — book your dates now!";
+        function say(m) { if (note) { note.textContent = m ? m.text : defText; note.className = "avail-status" + (m ? " is-" + m.cls : ""); } }
         flatpickr(el, {
           inline: true, minDate: "today", showMonths: 1, disableMobile: true, clickOpens: false,
           disable: [function (d) { return dayState(d, ranges) === "full"; }],
-          onDayCreate: function (dObj, dStr, fp, day) { if (dayState(day.dateObj, ranges) === "part") day.classList.add("bk-part"); }
+          onDayCreate: function (dObj, dStr, fp, day) { paintDay(day, ranges); },
+          onChange: function (s) { say(s[0] ? dayMessage(s[0], ranges) : null); },
+          onReady: function (s, str, fp) {
+            fp.calendarContainer.appendChild(legend());
+            fp.calendarContainer.addEventListener("click", function (e) {   // booked days can't be selected — still explain them
+              var day = e.target.closest(".flatpickr-day.bk-full");
+              if (day && day.dateObj) say(dayMessage(day.dateObj, ranges));
+            }, true);
+          }
         });
-        var note = el.parentNode.querySelector(".avail-status");
-        if (note) note.textContent = ranges.length ? "Grey dates are booked. A dot means booked for part of the day — the time may still work." : "No bookings yet in the coming weeks — book your dates now!";
+        say(null);
       });
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderCals); else renderCals();
 
-  return { load: load, forBike: forBike, dayState: dayState, clash: clash, ph: ph };
+  return { load: load, forBike: forBike, dayState: dayState, clash: clash, clashes: clashes, ph: ph,
+           dayMessage: dayMessage, paintDay: paintDay, legend: legend, rangeText: rangeText };
 })();
