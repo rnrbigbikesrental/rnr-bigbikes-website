@@ -73,7 +73,8 @@ const COLS = ['Ref', 'Created', 'Status', 'Name', 'Contact', 'Email', 'Address',
   'Reservation', 'Full total', 'Approved at', 'Pay by', 'Paid type', 'Paid amount', 'Paid via', 'Paid at',
   'Invoice no', 'Invoice PDF', 'Source', 'Staff notes',
   'IDs', 'IDs note', 'IDs folder', 'IDs uploaded at', 'IDs deleted at',
-  'Social', 'Route km', 'Map pin', 'Voucher', 'Cal event', 'Cal sync', 'Feedback asked', 'Feedback at'];
+  'Social', 'Route km', 'Map pin', 'Voucher', 'Cal event', 'Cal sync', 'Feedback asked', 'Feedback at',
+  'IDs redo', 'IDs extra'];
 const VCOLS = ['Code', 'Status', 'Percent', 'Name', 'Email', 'Contact', 'From ref', 'Issued', 'Expires', 'Used ref', 'Used at', 'Note'];
 // Google Calendar colours by status (5 yellow, 9 blue, 10 green, 8 grey)
 const CAL_COLOR = { 'APPROVED': '5', 'PAID-RESERVATION': '9', 'PAID-FULL': '10', 'DOCS-OK': '10', 'BOOKED': '10', 'MAINTENANCE': '8' };
@@ -301,8 +302,11 @@ function ownerPage_(action, b, sig) {
     return page_('Review IDs ' + b.Ref, info + state + list +
       '<p class="hint">Check: driver\'s license is valid and matches the name; 2nd ID matches; proof of billing is recent.</p>' +
       '<button onclick="' + esc_(run('idsOk', '0')) + '">✅ IDs OK</button>' +
-      '<label>Or ask the customer to upload again — reason (they will see this)<input id="why" placeholder="e.g. license photo is blurry, please retake"></label>' +
-      '<button class="no" onclick="' + esc_(run('idsAgain', 'val(\'why\')')) + '">↩️ Ask to upload again</button>');
+      '<p style="margin-top:26px"><b>Or ask the customer to upload again</b><br><span class="hint">Tick only the file(s) with a problem — the good ones stay saved.</span></p>' +
+      ID_SLOTS.filter(x => x[2]).map(x => '<label class="ck"><input type="checkbox" class="redo" value="' + x[0] + '"> ' + esc_(slotName_(x[0])) + '</label>').join('') +
+      '<label>Need another file too? (optional — the customer gets an extra upload box)<input id="extra" maxlength="80" placeholder="e.g. Back of your driver\'s license"></label>' +
+      '<label>Reason (the customer will see this)<input id="why" placeholder="e.g. license photo is blurry, please retake"></label>' +
+      '<button class="no" onclick="' + esc_(run('idsAgain', 'val(\'why\'),ticked(),val(\'extra\')')) + '">↩️ Ask to upload again</button>');
   }
 }
 
@@ -411,8 +415,21 @@ function uploadInfo_(ref, k) {
     ok: true, ref: b.Ref, first: first_(b.Name), bike: String(b.Bike || ''), pickup: fmt_(b.Pickup),
     state: b.IDs === 'OK' ? 'verified' : (b.IDs === 'DELETED' || CFG.UPLOAD_OPEN.indexOf(b.Status) < 0 ? 'closed' :
       (b.IDs === 'UPLOADED' ? 'received' : (b.IDs === 'REUPLOAD' ? 'again' : 'open'))),
-    reason: b.IDs === 'REUPLOAD' ? String(b['IDs note'] || '') : ''
+    reason: b.IDs === 'REUPLOAD' ? String(b['IDs note'] || '') : '',
+    redo: b.IDs === 'REUPLOAD' ? redoSlots_(b) : [],      // empty = upload everything again
+    extra: b.IDs === 'REUPLOAD' ? String(b['IDs extra'] || '') : ''
   };
+}
+
+/** Customer-facing names of the upload slots (same as upload.html). */
+function slotName_(field) {
+  return { f1: 'Driver\'s license', f2: 'Second valid ID', f3: 'Proof of billing', f4: 'Extra file' }[field] || field;
+}
+/** Slots the customer must upload again after "Ask to upload again". Empty = all (no earlier files kept). */
+function redoSlots_(b) {
+  if (!liveIdFolder_(b)) return [];
+  const valid = ID_SLOTS.map(x => x[0]);
+  return String(b['IDs redo'] || '').split(',').map(x => x.trim()).filter(x => valid.indexOf(x) >= 0);
 }
 
 /** Receives the files from upload.html. Each file arrives as a data: URL (photos already shrunk by the page). */
@@ -425,33 +442,45 @@ function handleIds_(p) {
   if (b.IDs === 'OK') return { ok: false, error: 'verified' };
   if (b.IDs === 'DELETED' || CFG.UPLOAD_OPEN.indexOf(b.Status) < 0) return { ok: false, error: 'closed' };
 
-  const files = [];
+  // After "Ask to upload again" with ticked files, only those slots are needed — the good files stay.
+  const redo = b.IDs === 'REUPLOAD' ? redoSlots_(b) : [];
+  const extra = b.IDs === 'REUPLOAD' ? String(b['IDs extra'] || '') : '';
+  const files = [], slots = [];
   for (let i = 0; i < ID_SLOTS.length; i++) {
-    const field = ID_SLOTS[i][0], label = ID_SLOTS[i][1], required = ID_SLOTS[i][2];
+    const field = ID_SLOTS[i][0];
+    if (redo.length && redo.indexOf(field) < 0) continue;
+    const label = field === 'f4' && extra ? 'Extra - ' + extra.replace(/[^\w .,'()-]/g, '').slice(0, 60) : ID_SLOTS[i][1];
+    const required = redo.length ? true : ID_SLOTS[i][2];
     const blob = dataUrlBlob_(p[field]);
     if (blob === null) { if (required) return { ok: false, error: 'missing', slot: field }; continue; }
     if (blob === 'type') return { ok: false, error: 'type', slot: field };
     if (blob === 'size') return { ok: false, error: 'size', slot: field };
     const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' }[blob.getContentType()];
     files.push(blob.setName(b.Ref + ' ' + (i + 1) + ' ' + label + '.' + ext));
+    slots.push(field);
   }
 
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   let folder;
   try {
     folder = liveIdFolder_(b) || subFolder_(folder_(CFG.ID_FOLDER), b.Ref);
-    // A new upload replaces the earlier one (e.g. after "Ask to upload again").
+    // A full upload replaces all earlier files; a partial one replaces only the re-sent slots.
+    const prefixes = slots.map(f => b.Ref + ' ' + (ID_SLOTS.map(x => x[0]).indexOf(f) + 1) + ' ');
     const old = folder.getFiles();
-    while (old.hasNext()) old.next().setTrashed(true);
+    while (old.hasNext()) {
+      const f = old.next();
+      if (!redo.length || prefixes.some(x => f.getName().indexOf(x) === 0)) f.setTrashed(true);
+    }
     files.forEach(f => folder.createFile(f));
-    update_(b, { 'IDs': 'UPLOADED', 'IDs note': '', 'IDs folder': folder.getUrl(), 'IDs uploaded at': new Date() });
+    update_(b, { 'IDs': 'UPLOADED', 'IDs note': '', 'IDs redo': '', 'IDs extra': '', 'IDs folder': folder.getUrl(), 'IDs uploaded at': new Date() });
   } finally { lock.releaseLock(); }
 
   const review = actionUrl_('ids', b.Ref);
-  sendMail_(CFG.OWNER_EMAIL, '🪪 IDs uploaded — ' + b.Ref + ' ' + b.Name,
-    '<p><b>' + esc_(b.Name) + '</b> uploaded ' + files.length + ' file(s) for <b>' + esc_(b.Ref) + '</b> · ' + esc_(b.Bike) + ' · ' + fmt_(b.Pickup) + '.</p>' +
+  const what = redo.length ? 're-sent ' + slots.map(f => f === 'f4' && extra ? extra : slotName_(f)).join(', ') + ' (other files kept)' : 'uploaded ' + files.length + ' file(s)';
+  sendMail_(CFG.OWNER_EMAIL, '🪪 IDs ' + (redo.length ? 're-sent' : 'uploaded') + ' — ' + b.Ref + ' ' + b.Name,
+    '<p><b>' + esc_(b.Name) + '</b> ' + esc_(what) + ' for <b>' + esc_(b.Ref) + '</b> · ' + esc_(b.Bike) + ' · ' + fmt_(b.Pickup) + '.</p>' +
     button_('🔍 Review IDs', review));
-  alert_('🪪 IDs uploaded — ' + b.Ref, b.Name + ' · ' + b.Bike + '\nPick-up: ' + fmt_(b.Pickup) + '\n' + files.length + ' file(s). Tap to review (files open only in the RNR Google account).',
+  alert_('🪪 IDs ' + (redo.length ? 're-sent' : 'uploaded') + ' — ' + b.Ref, b.Name + ' · ' + b.Bike + '\nPick-up: ' + fmt_(b.Pickup) + '\n' + what.charAt(0).toUpperCase() + what.slice(1) + '. Tap to review (files open only in the RNR Google account).',
     [['🔍 Review IDs', review]]);
   if (b.Email) sendMail_(b.Email, 'We received your IDs — ' + b.Ref,
     '<p>Hi ' + esc_(first_(b.Name)) + ',</p><p>Thanks! We received your documents for <b>' + esc_(b.Ref) + '</b>. ' +
@@ -474,18 +503,27 @@ function idsOk(ref, sig) {
 }
 
 /** Owner: ask the customer to upload again (blurry photo, wrong document...). */
-function idsAgain(ref, sig, reason) {
+// slots: ticked files to redo, e.g. "f1,f3" (none ticked and no extra = everything again); extra: another file to add
+function idsAgain(ref, sig, reason, slots, extra) {
   if (!verify_('ids', ref, sig)) throw new Error('Link not valid');
   const b = findBooking_(ref);
   if (!b || b.IDs !== 'UPLOADED') throw new Error('Nothing to review for this booking right now.');
   reason = clip_(reason, 300);
-  update_(b, { 'IDs': 'REUPLOAD', 'IDs note': reason });
+  extra = clip_(extra, 80);
+  const valid = ID_SLOTS.filter(x => x[2]).map(x => x[0]);
+  let redo = String(slots || '').split(',').map(x => x.trim()).filter((x, i, a) => valid.indexOf(x) >= 0 && a.indexOf(x) === i);
+  if (extra) redo.push('f4');
+  if (!liveIdFolder_(b)) redo = [];   // earlier files are gone: everything again
+  update_(b, { 'IDs': 'REUPLOAD', 'IDs note': reason, 'IDs redo': redo.join(','), 'IDs extra': extra });
   const link = uploadLink_(b);
-  alert_('↩️ IDs: asked to upload again — ' + b.Ref, b.Name + (reason ? '\nReason: ' + reason : ''), []);
-  if (b.Email) sendMail_(b.Email, 'Please upload your IDs again — ' + b.Ref,
-    '<p>Hi ' + esc_(first_(b.Name)) + ',</p><p>We need a clearer copy of your documents for <b>' + esc_(b.Ref) + '</b>.' +
-    (reason ? '</p><p><b>' + esc_(reason) + '</b>' : '') + '</p>' + button_('🪪 Upload again', link) + footer_());
-  return 'Asked to upload again.' + (b.Email ? ' The customer was emailed.' : ' No customer email — send this link on Messenger:') +
+  const need = redo.length ? redo.map(f => f === 'f4' && extra ? extra : slotName_(f)) : ['all documents'];
+  alert_('↩️ IDs: asked to upload again — ' + b.Ref, b.Name + '\nFiles: ' + need.join(', ') + (reason ? '\nReason: ' + reason : ''), []);
+  if (b.Email) sendMail_(b.Email, 'Please upload ' + (redo.length ? 'a document' : 'your IDs') + ' again — ' + b.Ref,
+    '<p>Hi ' + esc_(first_(b.Name)) + ',</p><p>We need ' + (redo.length ? 'the following for <b>' + esc_(b.Ref) + '</b>:</p><ul>' +
+      need.map(x => '<li><b>' + esc_(x) + '</b></li>').join('') + '</ul><p>Your other documents are saved — no need to send them again.' :
+      'a clearer copy of your documents for <b>' + esc_(b.Ref) + '</b>.') +
+    (reason ? '</p><p>Note from us: <b>' + esc_(reason) + '</b>' : '') + '</p>' + button_('🪪 Upload now', link) + footer_());
+  return 'Asked to upload again: ' + esc_(need.join(', ')) + '.' + (b.Email ? ' The customer was emailed.' : ' No customer email — send this link on Messenger:') +
     '<br><br><a href="' + link + '">' + link + '</a>';
 }
 
@@ -934,9 +972,11 @@ function page_(title, body) {
     'h1{font-size:24px;color:#1fd9ff}.t{width:100%;border-collapse:collapse;margin:12px 0 18px}.t th{text-align:left;color:#a6a9b4;font-weight:normal;padding:6px 8px 6px 0;width:34%;vertical-align:top}.t td{padding:6px 0}' +
     'label{display:block;margin:14px 0 4px;color:#a6a9b4}input,select{display:block;width:100%;box-sizing:border-box;font-size:16px;padding:12px;margin-top:6px;border-radius:8px;border:1px solid #2c2e38;background:#1c1d24;color:#fff}' +
     'button{margin-top:20px;width:100%;padding:16px;font-size:17px;font-weight:bold;border:0;border-radius:10px;background:#1fd9ff;color:#0c0c0e;cursor:pointer}button.no{background:#ff9a85}' +
+    'label.ck{display:flex;align-items:center;gap:10px;margin:10px 0;color:#f2f3f5}label.ck input{width:22px;height:22px;margin:0;flex:none}' +
     '.hint{color:#a6a9b4;font-size:14px;margin:4px 0}#out{margin-top:20px;padding:14px;border-radius:10px;background:#15161b;display:none}a{color:#1fd9ff;word-break:break-all}</style></head>' +
     '<body><main><h1>' + esc_(title) + '</h1>' + body + '<div id="out"></div></main><script>' +
     'function val(id){var e=document.getElementById(id);return e?e.value:""}' +
+    'function ticked(){return [].slice.call(document.querySelectorAll("input.redo:checked")).map(function(x){return x.value}).join(",")}' +
     'function go(call){var all=[].slice.call(document.querySelectorAll("button")),a=document.activeElement,b=a&&a.tagName==="BUTTON"?a:all[0],t=b?b.textContent:"";' +
     'all.forEach(function(x){x.disabled=true});if(b)b.textContent="Working…";var o=document.getElementById("out");' +
     'call(google.script.run.withSuccessHandler(function(m){o.style.display="block";o.innerHTML=m;all.forEach(function(x){x.style.display="none"})}).withFailureHandler(function(e){o.style.display="block";o.textContent="Error: "+e.message;all.forEach(function(x){x.disabled=false});if(b)b.textContent=t}))}' +

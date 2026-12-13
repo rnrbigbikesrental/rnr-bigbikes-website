@@ -126,6 +126,10 @@ Do this when Claude says a new version of the script is ready. The website addre
 - **30-minute gap between rentals:** a new pick-up must be at least 30 minutes after the previous return (time to clean,
   check and deliver the bike). The website calendar and the booking check both follow it. To change it, edit
   `GAP_MINUTES: 30` near the top of Code.gs → Save → Deploy a **New version**.
+- **Upload only the bad files again:** on the **Review IDs** page, tick only the file(s) with a problem (e.g. Driver's
+  license), optionally type **another file you need** (e.g. "Back of your driver's license"), add the reason, then tap
+  **Ask to upload again**. The customer's upload page shows only those boxes; their good files stay in the Drive folder.
+  Tick nothing (and leave "another file" empty) to ask for everything again. The Sheet keeps it in `IDs redo` / `IDs extra`.
 
 ---
 

@@ -135,6 +135,7 @@ var MAX_SIDE = 1800, PDF_MAX = 5 * 1048576;
   var ref = (q.get('ref') || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 20);
   var key = (q.get('k') || '').replace(/[^A-Fa-f0-9]/g, '').slice(0, 64);
   var ready = {};   // slot id -> data URL
+  var only = null;  // after "upload again": the slot ids we still need (null = all)
   var $ = function(id){ return document.getElementById(id); };
 
   $('sRef').textContent = ref || '—';
@@ -161,14 +162,27 @@ var MAX_SIDE = 1800, PDF_MAX = 5 * 1048576;
     row.className = 'up-slot'; row.id = 'row-' + s.id;
     row.innerHTML =
       '<div class="up-prev" id="pv-' + s.id + '">&#128247;</div>' +
-      '<div><h4>' + s.title + (s.req ? ' <span class="req">*</span>' : '') + '</h4>' +
-      '<p>' + s.hint + '</p>' +
+      '<div><h4><span id="tt-' + s.id + '">' + s.title + '</span><span class="req" id="rq-' + s.id + '"' + (s.req ? '' : ' hidden') + '> *</span></h4>' +
+      '<p id="hn-' + s.id + '">' + s.hint + '</p>' +
       '<label class="btn outline sm up-pick">Choose photo / file' +
       '<input type="file" id="in-' + s.id + '" accept="image/*,application/pdf"></label>' +
       '<span class="up-st" id="st-' + s.id + '"></span></div>';
     box.appendChild(row);
     $('in-' + s.id).addEventListener('change', function(e){ pick(s, e.target.files && e.target.files[0]); });
   });
+
+  // Show only the files we asked for again; the good ones stay saved on our side.
+  function onlySlots(ids, extra){
+    only = ids;
+    SLOTS.forEach(function(s){
+      var need = ids.indexOf(s.id) >= 0;
+      $('row-' + s.id).hidden = !need;
+      if(!need){ delete ready[s.id]; return; }
+      s.req = true; $('rq-' + s.id).hidden = false;
+      if(s.id === 'f4' && extra){ s.title = extra; $('tt-' + s.id).textContent = extra; $('hn-' + s.id).textContent = 'We asked for this file. Photo, screenshot or PDF.'; }
+    });
+  }
+  function names(ids, extra){ return ids.map(function(id){ var s = SLOTS.filter(function(x){ return x.id === id; })[0]; return id === 'f4' && extra ? extra : (s ? s.title : id); }); }
 
   function status(s, text, cls){ var el = $('st-' + s.id); el.textContent = text; el.className = 'up-st ' + (cls || ''); }
 
@@ -224,7 +238,7 @@ var MAX_SIDE = 1800, PDF_MAX = 5 * 1048576;
   };
   $('sendBtn').addEventListener('click', function(){
     var msg = $('sendMsg'), btn = this;
-    var missing = SLOTS.filter(function(s){ return s.req && !ready[s.id]; });
+    var missing = SLOTS.filter(function(s){ return s.req && !ready[s.id] && (!only || only.indexOf(s.id) >= 0); });
     if(missing.length){
       msg.textContent = 'Please add: ' + missing.map(function(s){ return s.title; }).join(', ') + '.';
       $('row-' + missing[0].id).scrollIntoView({ behavior:'smooth', block:'center' });
@@ -233,7 +247,7 @@ var MAX_SIDE = 1800, PDF_MAX = 5 * 1048576;
     if(!$('agree').checked){ msg.textContent = ERR.consent; return; }
     if(!window.RNR_BOOKING_API){ msg.textContent = 'Uploading is not available right now. Please send the photos on Messenger.'; return; }
     var data = { formType:'ids', ref:ref, k:key, consent:'yes' };
-    SLOTS.forEach(function(s){ if(ready[s.id]) data[s.id] = ready[s.id]; });
+    SLOTS.forEach(function(s){ if(ready[s.id] && (!only || only.indexOf(s.id) >= 0)) data[s.id] = ready[s.id]; });
     btn.disabled = true; btn.textContent = 'Uploading… please keep this page open';
     msg.textContent = '';
     postJSON(data, function(sent, res){
@@ -256,7 +270,11 @@ var MAX_SIDE = 1800, PDF_MAX = 5 * 1048576;
       $('sRef').textContent = j.ref; $('sBike').textContent = j.bike || '—'; $('sPick').textContent = j.pickup || '—';
       if(j.state === 'verified') return closeForm('Already verified ✅', 'Hi ' + j.first + '! Your documents for this booking are already verified. See you at pick-up.');
       if(j.state === 'closed') return closeForm('Upload closed', 'This booking is no longer open for uploads. Please message us if you need help.');
-      if(j.state === 'again') note('Hi ' + j.first + ', please upload your documents again.' + (j.reason ? ' Reason: ' + j.reason : ''));
+      if(j.state === 'again' && j.redo && j.redo.length){
+        onlySlots(j.redo, j.extra || '');
+        note('Hi ' + j.first + ', please upload: ' + names(j.redo, j.extra || '').join(', ') + '.' + (j.reason ? ' Note from us: ' + j.reason : '') + ' Your other documents are saved — no need to send them again.');
+      }
+      else if(j.state === 'again') note('Hi ' + j.first + ', please upload your documents again.' + (j.reason ? ' Reason: ' + j.reason : ''));
       else if(j.state === 'received') note('We already received your files. Uploading again will replace them.', true);
     })
     .catch(function(){ /* offline or slow: the form still works */ });
