@@ -113,6 +113,45 @@ var RNR_MAIN = "09949691188";
     toast("LINE: number " + pretty(n) + " copied. In LINE, tap Add friends → Search → Phone number, then paste it.");
   });
 
+  // "Call" buttons for our main number open a quick list of all our lines, so the customer picks who to call.
+  // Links inside contact lists, or marked data-direct (e.g. the emergency button), still dial straight away.
+  var sheet = null, lastFocus = null;
+  function closeSheet() {
+    if (!sheet) return;
+    sheet.classList.remove("open"); document.documentElement.classList.remove("rnr-sheet-open");
+    var s = sheet; sheet = null; setTimeout(function () { s.parentNode && s.parentNode.removeChild(s); }, 200);
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function openSheet() {
+    closeSheet();
+    lastFocus = document.activeElement;
+    var el = document.createElement("div");
+    el.className = "rnr-sheet";
+    el.innerHTML = '<div class="rnr-sheet-bg" data-close></div>' +
+      '<div class="rnr-sheet-box" role="dialog" aria-modal="true" aria-labelledby="rnrSheetH">' +
+      '<div class="rnr-sheet-head"><b id="rnrSheetH">&#9742; Call RNR BIGBIKES</b><button type="button" class="rnr-sheet-x" data-close aria-label="Close">&times;</button></div>' +
+      '<p class="rnr-sheet-sub">Tap a number to call. We answer 24/7.</p>' +
+      RNR_CONTACTS.map(function (c) {
+        return '<a class="rnr-line" href="tel:' + c.num + '" data-direct><span class="rnr-line-n"><b>' + esc(c.name) + '</b>' +
+          (c.note ? '<small>' + esc(c.note) + '</small>' : '') + '</span><span class="rnr-line-num">' + pretty(c.num) + '</span><span class="rnr-line-ic">&#9742;</span></a>';
+      }).join("") +
+      '<div class="rnr-sheet-foot"><a href="contact.html">More ways to reach us (WhatsApp, Viber, Telegram, Messenger) &rarr;</a></div></div>';
+    document.body.appendChild(el);
+    sheet = el;
+    document.documentElement.classList.add("rnr-sheet-open");
+    requestAnimationFrame(function () { el.classList.add("open"); var f = el.querySelector(".rnr-line"); if (f) f.focus(); });
+    el.addEventListener("click", function (e) { if (e.target.closest("[data-close]")) closeSheet(); });
+  }
+  document.addEventListener("keydown", function (e) { if (sheet && e.key === "Escape") closeSheet(); });
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="tel:"]');
+    if (!a || a.hasAttribute("data-direct") || a.closest("[data-rnr-contacts], .rnr-sheet")) return;
+    var n = a.getAttribute("href").replace(/^tel:/, "").replace(/[^\d]/g, "");
+    if (n !== RNR_MAIN || RNR_CONTACTS.length < 2) return;
+    e.preventDefault();
+    openSheet();
+  });
+
   function run() {
     // Point every Messenger link at the current chat page (keeps any ?text=)
     var as = document.querySelectorAll('a[href*="m.me/"]');
