@@ -67,23 +67,11 @@
         <span class="tag">Where Will You Ride?</span>
         <h2 class="section-title">Ride Anywhere</h2>
       </div>
-      <p>Popular routes and destinations our riders love &mdash; from mountain switchbacks to coastal cruises, all within reach from Quezon City. Tap any destination for sample riding spots.</p>
+      <p>Ride guides from our shop in Batasan Hills &mdash; route, road conditions, best time to go, fuel stops and must-see spots. Tap a destination for the full guide.</p>
     </div>
-    <div class="dest-grid">
-      <span class="dest clickable" onclick="destView('metromanila')">Metro Manila</span>
-      <span class="dest clickable" onclick="destView('tagaytay')">Tagaytay</span>
-      <span class="dest clickable" onclick="destView('batangas')">Batangas</span>
-      <span class="dest clickable" onclick="destView('tanay')">Tanay</span>
-      <span class="dest clickable" onclick="destView('subic')">Subic</span>
-      <span class="dest clickable" onclick="destView('baguio')">Baguio</span>
-      <span class="dest clickable" onclick="destView('cordillera')">Cordillera</span>
-      <span class="dest clickable" onclick="destView('ilocos')">Ilocos</span>
-      <span class="dest clickable" onclick="destView('baler')">Baler</span>
-      <span class="dest clickable" onclick="destView('pangasinan')">Pangasinan</span>
-      <span class="dest clickable" onclick="destView('pampanga')">Pampanga</span>
-      <span class="dest clickable" onclick="destView('nuevaecija')">Nueva Ecija</span>
-      <span class="dest clickable" onclick="destView('quezon')">Quezon</span>
-      <span class="dest clickable" onclick="destView('puertogalera')">Puerto Galera</span>
+    <div class="ride-grid" id="rideGrid"></div>
+    <div class="ride-tips">
+      <b>Before any long ride:</b> big bikes <b>400cc and up</b> may use NLEX, SCTEX, TPLEX, SLEX, STAR, CALAX and CAVITEX &mdash; you'll need <b>Autosweep</b> and <b>Easytrip</b> RFID. Check <a href="https://www.pagasa.dost.gov.ph/" target="_blank" rel="noopener">PAGASA</a> weather and road advisories, ride in daylight on mountain roads, and save our <a href="help.html">Need Help?</a> page on your phone.
     </div>
   </div>
 </section>
@@ -154,7 +142,8 @@
         <a href="about.html" style="color:var(--rev)">About</a> &middot;
         <a href="contact.html" style="color:var(--rev)">Contact</a><br>
         <a href="policies.html" style="color:var(--rev)">Rental Policies</a> &middot;
-        <a href="privacy.html" style="color:var(--rev)">Privacy Policy</a><br>
+        <a href="privacy.html" style="color:var(--rev)">Privacy Policy</a> &middot;
+        <a href="help.html" style="color:var(--rev)">Need Help?</a><br>
         &copy; <span id="yr"></span> RNR BIGBIKES RENTAL. All rights reserved.<br>
         #RNRBIGBIKES &middot; #AffordableBigbikesRental &middot; #Trusted
       </div>
@@ -183,8 +172,12 @@
       <div class="brand-eyebrow" style="color:var(--cyan-bright)">Ride Destination</div>
       <h3 id="dvName"></h3>
       <p style="color:var(--smoke)" id="dvBlurb"></p>
+      <div class="ride-stats" id="dvStats"></div>
+      <div id="dvInfo"></div>
+      <div class="ride-row"><b>📍 Must-see stops</b></div>
       <ul class="dest-spots" id="dvSpots"></ul>
-      <div class="modal-actions"><a class="btn" href="tel:09949691188">Plan This Ride — Call Us</a></div>
+      <p class="form-note" style="margin-top:12px">Distances and times are estimates from our shop. Roads, rules and closures change &mdash; check advisories before you go.</p>
+      <div class="modal-actions"><a class="btn" href="rates.html#booking">Book A Bike For This Ride</a><a class="btn outline" id="dvMap" href="#" target="_blank" rel="noopener">Route In Google Maps</a></div>
     </div>
   </div>
 </div>
@@ -199,6 +192,7 @@
 </div>
 
 <script src="assets/reviews.js"></script>
+<script src="assets/rides.js"></script>
 <script>
   // Gallery grid + lightbox
   (function(){
@@ -261,30 +255,27 @@
     if(prev)prev.onclick=function(){track.scrollBy({left:-step(),behavior:'smooth'});};
   })();
 
-  // destinations data + modal
-  var DEST={
-    metromanila:{n:"Metro Manila",b:"Quick city cruises and night rides right from the shop.",s:[["Roxas Blvd","Manila Bay baywalk & sunset strip"],["Intramuros","Historic walled-city cobblestones"],["BGC","Modern skyline loop"],["La Mesa Eco Park","Green escape inside the metro"]]},
-    tagaytay:{n:"Tagaytay",b:"Cool-climate ridge ride with Taal Volcano views — a Manila rider classic.",s:[["Taal Ridge","Volcano & lake overlooks"],["Sky Ranch","Landmark stop & cafés"],["Twisties via Sta. Rosa","Fun ascent road"]]},
-    batangas:{n:"Batangas",b:"Coastal ride to beaches and dive towns south of Manila.",s:[["Anilao","Diving & seaside views"],["Laiya","White-sand beach runs"],["Nasugbu","Coastal cruising & fresh seafood"]]},
-    tanay:{n:"Tanay, Rizal",b:"Weekend twisties in the Sierra Madre foothills, close to the metro.",s:[["Marikina–Tanay Road","Famous rider twisties"],["Daranak Falls","Cool-off waterfall stop"],["Sierra Madre views","Ridge overlooks"]]},
-    subic:{n:"Subic",b:"Smooth wide roads, a former naval base turned freeport playground.",s:[["SBMA Boardwalk","Bayfront cruising"],["Zoobic / Ocean Adventure","Family stops"],["Coastal forest roads","Relaxed sweepers"]]},
-    baguio:{n:"Baguio",b:"The Summer Capital — cool weather and the legendary climb up.",s:[["Kennon Road","Scenic, steep ascent"],["Mines View","Classic overlook"],["Burnham Park","City-center stop"]]},
-    cordillera:{n:"Cordillera",b:"The North Luzon mountain loop — twisties, pine air, and rice terraces.",s:[["Halsema Highway","One of the highest, curviest roads in PH"],["Sagada","Hanging coffins & Kiltepan sunrise"],["Banaue","Iconic rice terraces"],["Atok, Benguet","Flower farms & high passes"]]},
-    ilocos:{n:"Ilocos",b:"The far-north heritage-and-coast run — the journey is the adventure.",s:[["Vigan","UNESCO heritage town, Calle Crisologo"],["Bangui Windmills","Coastal wind farm"],["Kapurpurawan","White rock formations"],["Pagudpud","Patapat Viaduct & Blue Lagoon"],["Paoay","Sand dunes & Paoay Church"]]},
-    baler:{n:"Baler, Aurora",b:"Surf-town ride over the mountains to the Pacific coast.",s:[["Sabang Beach","Surf break & shoreline"],["Ditumabo (Mother) Falls","Trek-to waterfall"],["Baler–Bongabon Road","Mountain crossing"]]},
-    pangasinan:{n:"Pangasinan",b:"Northwest coast and island-hopping country.",s:[["Hundred Islands","Alaminos island views"],["Bolinao","Lighthouse & beaches"],["Lingayen Gulf","Coastal cruising"]]},
-    pampanga:{n:"Pampanga",b:"Food capital pit stops and gateway to Clark & the north.",s:[["Clark","Wide freeport roads"],["San Fernando","Culinary stops"],["Mt. Arayat views","Plains scenery"]]},
-    nuevaecija:{n:"Nueva Ecija",b:"Open rice-plain roads — easy, scenic distance riding.",s:[["Minalungao","River gorge & limestone"],["Rice-field highways","Long open stretches"],["Gabaldon falls","Cool-off stop"]]},
-    quezon:{n:"Quezon",b:"Coconut-country roads toward the southern Pacific coast.",s:[["Pagbilao","Coastal scenery"],["Real / Infanta","Mountain-to-sea ride"],["Lucban","Heritage town & food"]]},
-    puertogalera:{n:"Puerto Galera",b:"Island beach getaway in Mindoro — note: ride to Batangas Port, then RoRo ferry across.",s:[["White Beach","Lively beach strip"],["Sabang","Dive & nightlife hub"],["Tamaraw Falls","Roadside waterfall"],["Ferry note","Bikes cross via RoRo from Batangas Port"]]}
-  };
+  // ride guides (data in assets/rides.js) + modal
+  var DEST={}; (window.RNR_RIDES||[]).forEach(function(r){ DEST[r.id]=r; });
+  var SHOP='RNR BIGBIKES RENTAL, 262m Dakila St, Batasan Hills, Quezon City';
+  function esc(t){ var d=document.createElement('div'); d.textContent=t; return d.innerHTML; }
+  var grid=document.getElementById('rideGrid');
+  if(grid) grid.innerHTML=(window.RNR_RIDES||[]).map(function(r){
+    return '<button type="button" class="ride-card" onclick="destView(\''+r.id+'\')">'+
+      '<span class="ride-area">'+esc(r.area)+'</span><b>'+esc(r.n)+'</b>'+
+      '<span class="ride-meta">'+esc(r.km)+' &middot; '+esc(r.t)+'</span><span class="ride-trip">'+esc(r.trip)+'</span></button>';
+  }).join('');
   var dv=document.getElementById('dv');
   function destView(k){
     var d=DEST[k]; if(!d)return;
     document.getElementById('dvName').textContent=d.n;
     document.getElementById('dvBlurb').textContent=d.b;
-    document.getElementById('dvSpots').innerHTML=d.s.map(function(x){return '<li><b>'+x[0]+'</b><span>'+x[1]+'</span></li>';}).join('');
+    document.getElementById('dvStats').innerHTML='<div><small>Distance (one way)</small><b>'+esc(d.km)+'</b></div><div><small>Riding time</small><b>'+esc(d.t)+'</b></div><div><small>Trip</small><b>'+esc(d.trip)+'</b></div>';
+    document.getElementById('dvInfo').innerHTML=[['🛣️ Route',d.route],['⚠️ Road notes',d.road],['📅 Best time',d.best],['⛽ Fuel',d.fuel]].map(function(x){return '<div class="ride-row"><b>'+x[0]+'</b><p>'+esc(x[1])+'</p></div>';}).join('');
+    document.getElementById('dvSpots').innerHTML=d.s.map(function(x){return '<li><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></li>';}).join('');
+    document.getElementById('dvMap').href='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(SHOP)+'&destination='+encodeURIComponent(d.q)+'&travelmode=driving';
     dv.classList.add('open');
+    var card=dv.querySelector('.modal-card'); if(card) card.scrollTop=0;
   }
   window.destView=destView;
   dv.querySelectorAll('[data-dclose]').forEach(function(el){el.onclick=function(){dv.classList.remove('open');};});

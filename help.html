@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Need Help On The Road? | RNR BIGBIKES RENTAL — Emergency &amp; Roadside Help</title>
+<meta name="description" content="Rider emergency page: call 911, call RNR 24/7, share your GPS location, find the nearest hospital, police, vulcanizing shop or gas station, expressway hotlines and an accident checklist.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://rnrbigbikesrental.com/help.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rnrbigbikesrental.com/help.html">
+<meta property="og:site_name" content="RNR BIGBIKES RENTAL">
+<meta property="og:title" content="Need Help On The Road? | RNR BIGBIKES RENTAL">
+<meta property="og:description" content="Call 911, call RNR 24/7, share your location, find the nearest hospital, police, vulcanizing shop or gas station.">
+<meta property="og:image" content="https://rnrbigbikesrental.com/assets/banner.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c0c0e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="index.html" style="text-decoration:none">
+        <img class="logo-slot" src="assets/logo.jpg" alt="RnR Big Bikes Rental logo">
+        <div><b>RNR BIGBIKES RENTAL</b><span class="jp" lang="ja">RNR大型バイクレンタル</span><span class="loc">Manila, Philippines | Osaka, Japan</span></div>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="index.html">Home</a>
+        <a href="fleet.html">Fleet</a>
+        <a href="rates.html">Rates &amp; Booking</a>
+        <a href="gallery.html">Rides &amp; Gallery</a>
+        <a href="about.html">About</a>
+        <a href="contact.html">Contact</a>
+      </div>
+      <div class="nav-cta">
+        <a href="rates.html#booking" class="btn">Book Now</a>
+        <button class="menu-btn" id="menuBtn" aria-label="Menu">&#9776;</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<section class="page-head help-head">
+  <div class="wrap">
+    <div class="crumb"><a href="index.html">Home</a> / Need Help?</div>
+    <h1>Need Help On The Road?</h1>
+    <p>Stay calm and get to a safe spot first. If anyone is hurt or in danger, <strong>call 911</strong>. Then call us &mdash; we answer 24/7.</p>
+  </div>
+</section>
+
+<section class="block" style="background:var(--ink);padding-top:30px">
+  <div class="wrap" style="max-width:900px">
+
+    <!-- 1. Big call buttons -->
+    <div class="sos-grid">
+      <a class="sos sos-911" href="tel:911"><span class="sos-ic">&#128680;</span><b>Call 911</b><small>Police &middot; Fire &middot; Ambulance</small></a>
+      <a class="sos sos-rnr" href="tel:09949691188"><span class="sos-ic">&#9742;</span><b>Call RNR</b><small>0994 969 1188 &middot; 24/7 rider help</small></a>
+    </div>
+    <details class="help-more">
+      <summary>Can't get through? Tap for our other numbers</summary>
+      <div data-rnr-contacts="quick"></div>
+    </details>
+
+    <!-- 2. Share location -->
+    <div class="help-card" id="where">
+      <h2><span class="num">1</span> Where Am I? &mdash; Share Your Location</h2>
+      <p>Tap the button and allow location. Your phone's GPS finds your spot &mdash; then send it to us (or to the police / ambulance) so they can find you fast. Nothing is saved on our website.</p>
+      <button class="btn" type="button" id="locBtn">&#128205; Find My Location</button>
+      <div class="loc-out" id="locOut" hidden>
+        <div class="loc-coords"><span id="locText"></span> <small id="locAcc"></small></div>
+        <div class="loc-actions">
+          <a class="btn sm" id="locSms" href="#">&#128172; Text it to RNR</a>
+          <a class="btn sm outline" id="locMsgr" href="https://m.me/134176836440338" target="_blank" rel="noopener">Messenger</a>
+          <a class="btn sm outline" id="locWa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+          <button class="btn sm outline" type="button" id="locCopy">Copy link</button>
+          <a class="btn sm outline" id="locMap" href="#" target="_blank" rel="noopener">Open in Maps</a>
+        </div>
+      </div>
+      <p class="form-note" id="locMsg" role="status" aria-live="polite"></p>
+    </div>
+
+    <!-- 3. Find nearest -->
+    <div class="help-card">
+      <h2><span class="num">2</span> Find The Nearest&hellip;</h2>
+      <p>Opens Google Maps with the closest places to you. <span id="nearNote">Tip: tap &ldquo;Find My Location&rdquo; above first for the best results.</span></p>
+      <div class="near-grid">
+        <a class="near" data-q="hospital" href="https://www.google.com/maps/search/hospital+near+me" target="_blank" rel="noopener"><span>&#127973;</span>Hospital / ER</a>
+        <a class="near" data-q="police station" href="https://www.google.com/maps/search/police+station+near+me" target="_blank" rel="noopener"><span>&#128110;</span>Police Station</a>
+        <a class="near" data-q="vulcanizing shop" href="https://www.google.com/maps/search/vulcanizing+shop+near+me" target="_blank" rel="noopener"><span>&#128735;</span>Vulcanizing (Flat Tire)</a>
+        <a class="near" data-q="motorcycle repair shop" href="https://www.google.com/maps/search/motorcycle+repair+shop+near+me" target="_blank" rel="noopener"><span>&#128295;</span>Motorcycle Shop</a>
+        <a class="near" data-q="gas station" href="https://www.google.com/maps/search/gas+station+near+me" target="_blank" rel="noopener"><span>&#9981;</span>Gas Station</a>
+        <a class="near" data-q="towing service" href="https://www.google.com/maps/search/towing+service+near+me" target="_blank" rel="noopener"><span>&#128667;</span>Towing</a>
+        <a class="near" data-q="pharmacy" href="https://www.google.com/maps/search/pharmacy+near+me" target="_blank" rel="noopener"><span>&#128138;</span>Pharmacy</a>
+        <a class="near" data-q="hotel" href="https://www.google.com/maps/search/hotel+near+me" target="_blank" rel="noopener"><span>&#127976;</span>Place To Stay</a>
+      </div>
+      <p class="form-note">Please <b>call RNR before paying for any repair or towing</b> &mdash; we'll tell you what to do and which shop to use. Keep all receipts.</p>
+    </div>
+
+    <!-- 4. Hotlines -->
+    <div class="help-card" id="hotlines">
+      <h2><span class="num">3</span> Emergency &amp; Expressway Hotlines</h2>
+      <p>Tap a number to call. On an expressway, the operator's hotline sends patrol, towing and medics to your exact kilometre post &mdash; look for the nearest <b>KM post sign</b> on the roadside.</p>
+      <div class="hot-grid" id="hotGrid">
+        <div class="hot-h">Emergency</div>
+        <a class="hot" href="tel:911"><span class="hn">Emergency 911<small>Police, fire, ambulance, rescue &mdash; free, 24/7</small></span><span class="hv">911</span></a>
+        <a class="hot" href="tel:143"><span class="hn">Philippine Red Cross<small>Ambulance &amp; rescue</small></span><span class="hv">143</span></a>
+        <a class="hot" href="tel:136"><span class="hn">MMDA Metrobase<small>Metro Manila road accidents &amp; stalled vehicles</small></span><span class="hv">(02) 136</span></a>
+        <div class="hot-h">Expressways &mdash; breakdown, towing, accident</div>
+        <a class="hot" href="tel:135000"><span class="hn">NLEX &middot; SCTEX<small>Also CAVITEX &amp; CALAX (MPTC, 24/7)</small></span><span class="hv">1-35000</span></a>
+        <a class="hot" href="tel:+639176877539"><span class="hn">SLEX<small>San Miguel tollway</small></span><span class="hv">0917 687 7539</span></a>
+        <a class="hot" href="tel:+63253188655"><span class="hn">Skyway<small>Stages 1&ndash;3 &middot; also NAIAX (SMC 24/7)</small></span><span class="hv">(02) 5318 8655</span></a>
+        <a class="hot" href="tel:+639175117827"><span class="hn">STAR Tollway<small>Sto. Tomas &ndash; Lipa &ndash; Batangas</small></span><span class="hv">0917 511 7827</span></a>
+        <a class="hot" href="tel:+639178880715"><span class="hn">TPLEX<small>Tarlac &ndash; Pangasinan &ndash; La Union</small></span><span class="hv">0917 888 0715</span></a>
+        <div class="hot-h">Weather &amp; disaster</div>
+        <a class="hot" href="tel:+63289111406"><span class="hn">NDRRMC Operations Center<small>Typhoons, floods, landslides</small></span><span class="hv">(02) 8911 1406</span></a>
+      </div>
+      <p class="form-note" id="hotChecked">Numbers checked against official sites and 2026 operator advisories (Dec 2026). For weather, check <a href="https://www.pagasa.dost.gov.ph/" target="_blank" rel="noopener" style="color:var(--cyan-bright)">PAGASA</a>.</p>
+    </div>
+
+    <!-- 5. Accident checklist -->
+    <div class="help-card" id="accident">
+      <h2><span class="num">4</span> If You Have An Accident</h2>
+      <ol class="check-list">
+        <li><b>Get safe.</b> Move yourself (and the bike, if you can) off the road. Turn on hazard lights. Stay away from moving traffic.</li>
+        <li><b>Check for injuries.</b> If anyone is hurt, call <a href="tel:911">911</a>. Don't move an injured person unless there's fire or other danger. Keep your helmet on if you have neck or back pain.</li>
+        <li><b>Call RNR</b> at <a href="tel:09949691188">0994 969 1188</a> and send your location (step 1 above).</li>
+        <li><b>Take photos:</b> the scene, all vehicles and plate numbers, the damage, and the road. Get the other party's name, number, license and plate.</li>
+        <li><b>Ask for a police report</b> (blotter) from the nearest police station or traffic enforcer. You'll need it for insurance and claims.</li>
+        <li><b>Don't sign, pay, or agree to settle</b> anything on the spot before talking to us.</li>
+        <li><b>Don't ride a damaged bike</b> if brakes, levers, tyres or lights are damaged, or if it's leaking fuel or oil. We'll arrange pick-up.</li>
+      </ol>
+    </div>
+
+    <!-- 6. Breakdown / flat tire -->
+    <div class="help-card">
+      <h2><span class="num">5</span> Breakdown, Flat Tyre Or Bad Weather</h2>
+      <ul class="check-list">
+        <li><b>Pull over safely</b> &mdash; a wide shoulder, gas station or parking area. On an expressway, stay behind the barrier and call the expressway hotline.</li>
+        <li><b>Call RNR first</b> before any repair. Many problems can be fixed over the phone (warning lights, battery, kill switch, side-stand sensor).</li>
+        <li><b>Flat tyre?</b> Don't keep riding on it &mdash; it can damage the rim. Find the nearest vulcanizing shop above and call us.</li>
+        <li><b>Heavy rain, flood or landslide warning?</b> Stop somewhere safe and wait it out. Don't cross flooded roads. Check PAGASA and local advisories before mountain roads.</li>
+      </ul>
+    </div>
+
+    <!-- 7. Osaka -->
+    <div class="help-card" id="japan">
+      <h2><span class="num">6</span> Riding In Osaka, Japan</h2>
+      <p>For riders in Osaka and anywhere in Japan. Tap a number to call.</p>
+      <div class="hot-grid" id="hotJapan">
+        <a class="hot" href="tel:110"><span class="hn">Police<small>Japan</small></span><span class="hv">110</span></a>
+        <a class="hot" href="tel:119"><span class="hn">Fire &amp; Ambulance<small>Japan</small></span><span class="hv">119</span></a>
+        <a class="hot" href="tel:%238139"><span class="hn">JAF Road Service<small>Breakdown &amp; towing, 24/7 (paid for non-members) &middot; or 0570-00-8139</small></span><span class="hv">#8139</span></a>
+        <a class="hot" href="tel:+815038162787"><span class="hn">Japan Visitor Hotline<small>24/7 help in English</small></span><span class="hv">050 3816 2787</span></a>
+      </div>
+    </div>
+
+    <p class="form-note help-disclaimer">In a life-threatening emergency, always call <a href="tel:911">911</a> (Philippines) or <a href="tel:119">119</a> (Japan) first. Hotline numbers were checked against official sources; operators can change them &mdash; if a number doesn't work, call 911 or RNR.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand"><b>RNR BIGBIKES RENTAL</b><br><span>First In Industry &middot; #1 Trusted &middot; Quezon City</span></div>
+      <div class="copyright">
+        <a href="fleet.html" style="color:var(--rev)">Fleet</a> &middot;
+        <a href="rates.html" style="color:var(--rev)">Rates &amp; Booking</a> &middot;
+        <a href="gallery.html" style="color:var(--rev)">Rides &amp; Gallery</a> &middot;
+        <a href="about.html" style="color:var(--rev)">About</a> &middot;
+        <a href="contact.html" style="color:var(--rev)">Contact</a><br>
+        <a href="policies.html" style="color:var(--rev)">Rental Policies</a> &middot;
+        <a href="privacy.html" style="color:var(--rev)">Privacy Policy</a> &middot;
+        <a href="help.html" style="color:var(--rev)">Need Help?</a><br>
+        &copy; <span id="yr"></span> RNR BIGBIKES RENTAL. All rights reserved.<br>
+        #RNRBIGBIKES &middot; #AffordableBigbikesRental &middot; #Trusted
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- sticky mobile bar -->
+<div class="sticky-call">
+  <a class="call" href="tel:09949691188">&#9742; Call RNR</a>
+  <a class="fb" href="tel:911" style="background:#e74c3c;color:#fff">&#128680; 911</a>
+</div>
+
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  var mb = document.getElementById('menuBtn'), nl = document.getElementById('navLinks');
+  mb.addEventListener('click', function(){ nl.classList.toggle('open'); });
+</script>
+<script>
+/* Location: uses the phone's GPS only when the rider taps the button. Nothing is sent to our website. */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var RNR_SMS = '09949691188', RNR_WA = '639949691188';
+  var last = null;
+  function mapsLink(lat, lng){ return 'https://maps.google.com/?q=' + lat + ',' + lng; }
+  function setNear(lat, lng){
+    [].forEach.call(document.querySelectorAll('.near[data-q]'), function(a){
+      a.href = 'https://www.google.com/maps/search/' + encodeURIComponent(a.getAttribute('data-q')) + '/@' + lat + ',' + lng + ',14z';
+    });
+    $('nearNote').textContent = '✓ Using your location.';
+  }
+  $('locBtn').addEventListener('click', function(){
+    var btn = this, msg = $('locMsg');
+    if(!navigator.geolocation){ msg.textContent = "Your browser can't share location. Open Google Maps, tap the blue dot, and share it from there."; return; }
+    btn.disabled = true; btn.textContent = 'Finding you…'; msg.textContent = '';
+    navigator.geolocation.getCurrentPosition(function(p){
+      btn.disabled = false; btn.textContent = '📍 Update My Location';
+      var lat = p.coords.latitude.toFixed(6), lng = p.coords.longitude.toFixed(6), link = mapsLink(lat, lng);
+      last = link;
+      var text = 'RNR rider needs help. My location: ' + link;
+      $('locText').textContent = lat + ', ' + lng;
+      $('locAcc').textContent = p.coords.accuracy ? '(± ' + Math.round(p.coords.accuracy) + ' m)' : '';
+      $('locSms').href = 'sms:' + RNR_SMS + (/iPhone|iPad|iPod/.test(navigator.userAgent) ? '&' : '?') + 'body=' + encodeURIComponent(text);
+      $('locWa').href = 'https://wa.me/' + RNR_WA + '?text=' + encodeURIComponent(text);
+      $('locMap').href = link;
+      $('locOut').hidden = false;
+      setNear(lat, lng);
+    }, function(err){
+      btn.disabled = false; btn.textContent = '📍 Find My Location';
+      msg.textContent = err && err.code === 1 ?
+        'Location is blocked. Allow location for this site in your browser settings — or open Google Maps, tap the blue dot, and share it from there.' :
+        "Couldn't get your location. Move to an open area and try again — or describe the nearest landmark or KM post when you call.";
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  });
+  $('locMsgr').addEventListener('click', function(){   // Messenger can't pre-fill text: copy the link so the rider can paste it
+    if(last && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText('RNR rider needs help. My location: ' + last).then(function(){ $('locMsg').textContent = 'Location copied — paste it in the Messenger chat.'; }, function(){});
+  });
+  $('locCopy').addEventListener('click', function(){
+    if(!last) return;
+    var done = function(){ $('locMsg').textContent = 'Link copied — paste it in any chat.'; };
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(last).then(done, function(){ prompt('Copy this link:', last); });
+    else prompt('Copy this link:', last);
+  });
+})();
+</script>
+<script src="assets/site.js"></script>
+<script src="assets/contacts.js"></script>
+</body>
+</html>

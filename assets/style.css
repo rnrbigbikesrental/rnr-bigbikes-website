@@ -769,3 +769,60 @@
 .avail-h{font-family:var(--cond);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:10px}
 .avail-box .flatpickr-calendar.inline{margin:0 auto;box-shadow:none}
 .avail-status{font-size:.85rem;color:var(--smoke);margin-top:10px}
+/* ===== Need Help page ===== */
+.sos-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sos{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;padding:26px 14px;border-radius:16px;text-decoration:none;color:#fff;min-height:150px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.sos b{font-family:var(--display);font-size:clamp(2rem,7vw,2.8rem);letter-spacing:.04em;line-height:1}
+.sos small{font-size:.92rem;opacity:.92}
+.sos-ic{font-size:2rem;line-height:1}
+.sos-911{background:linear-gradient(160deg,#ff4d3d,#c0261a)}
+.sos-rnr{background:linear-gradient(160deg,#1fd9ff,#0f8fb0);color:#06141a}
+.help-more{margin:16px 0 6px;color:var(--smoke);font-size:.92rem}
+.help-more span{display:block;margin-bottom:8px}
+.help-card{margin-top:22px;border:1px solid var(--line);border-radius:14px;padding:22px;background:var(--panel)}
+.help-card h2{font-family:var(--display);font-size:1.7rem;line-height:1.05;letter-spacing:.03em;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.help-card h2 .num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--cyan-bright);color:#06141a;font-family:var(--cond);font-size:1rem;font-weight:700;flex:none}
+.help-card>p{color:var(--bone);margin-bottom:14px}
+.loc-out{margin-top:14px;padding:14px;border-radius:10px;background:rgba(31,217,255,.07);border:1px solid rgba(31,217,255,.3)}
+.loc-coords{font-family:var(--cond);font-size:1.2rem;font-weight:700;color:var(--cyan-bright);margin-bottom:10px}
+.loc-coords small{font-family:inherit;font-size:.85rem;color:var(--smoke);font-weight:500}
+.loc-actions{display:flex;flex-wrap:wrap;gap:8px}
+.near-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.near{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);color:var(--bone);text-decoration:none;text-align:center;font-family:var(--cond);font-weight:600;letter-spacing:.03em;font-size:.98rem;transition:.15s}
+.near span{font-size:1.7rem;line-height:1}
+.near:hover{border-color:var(--cyan-bright);color:var(--cyan-bright)}
+.hot-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.hot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03);color:var(--bone);text-decoration:none}
+.hot:hover{border-color:var(--cyan-bright)}
+.hot .hn{font-weight:600;line-height:1.25}
+.hot .hn small{display:block;color:var(--smoke);font-weight:400;font-size:.82rem;margin-top:2px}
+.hot .hv{font-family:var(--cond);font-weight:700;font-size:1.15rem;color:var(--cyan-bright);white-space:nowrap}
+.hot-h{grid-column:1/-1;font-family:var(--cond);text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:var(--smoke);font-size:.85rem;margin:8px 0 0}
+.check-list{margin:0;padding-left:22px;color:var(--bone);line-height:1.55}
+.check-list li{margin-bottom:9px}
+.check-list a{color:var(--cyan-bright)}
+.help-disclaimer{margin-top:22px}
+@media (max-width:700px){.near-grid{grid-template-columns:repeat(2,1fr)}.hot-grid{grid-template-columns:1fr}.help-card{padding:18px}}
+@media (max-width:380px){.sos-grid{gap:10px}.sos{padding:20px 8px;min-height:130px}}
+.help-head{padding:100px 0 20px!important}
+.help-head h1{font-size:clamp(2.2rem,8vw,3.6rem)}
+.help-more summary{cursor:pointer;color:var(--cyan-bright);font-weight:600;padding:6px 0}
+.help-more[open] summary{margin-bottom:10px}
+/* ===== Ride guides (Rides & Gallery) ===== */
+.ride-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.ride-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--bone);cursor:pointer;font:inherit;transition:.15s}
+.ride-card:hover{border-color:var(--cyan-bright);transform:translateY(-2px)}
+.ride-card b{font-family:var(--display);font-size:1.6rem;letter-spacing:.03em;line-height:1}
+.ride-area{font-family:var(--cond);text-transform:uppercase;letter-spacing:.1em;font-size:.74rem;color:var(--cyan-bright)}
+.ride-meta{font-size:.88rem;color:var(--smoke)}
+.ride-trip{font-family:var(--cond);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;margin-top:4px;padding:3px 10px;border-radius:20px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.ride-tips{margin-top:18px;padding:14px 16px;border-radius:10px;border:1px solid rgba(31,217,255,.3);background:rgba(31,217,255,.06);color:var(--bone);font-size:.94rem;line-height:1.5}
+.ride-tips a{color:var(--cyan-bright)}
+.ride-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 14px}
+.ride-stats div{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel)}
+.ride-stats small{display:block;color:var(--smoke);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;font-family:var(--cond)}
+.ride-stats b{font-family:var(--cond);font-size:1rem;color:var(--bone);line-height:1.2}
+.ride-row{margin:10px 0}
+.ride-row b{font-family:var(--cond);text-transform:uppercase;letter-spacing:.06em;color:var(--cyan-bright);font-size:.92rem}
+.ride-row p{margin:3px 0 0;color:var(--bone);font-size:.95rem;line-height:1.5}
+@media (max-width:520px){.ride-stats{grid-template-columns:1fr 1fr}.ride-stats div:last-child{grid-column:1/-1}.ride-grid{grid-template-columns:1fr 1fr}.ride-card b{font-size:1.3rem}.ride-card{padding:12px}}
