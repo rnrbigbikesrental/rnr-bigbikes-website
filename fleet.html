@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Our Fleet | RNR BIGBIKES RENTAL — 400cc to 1,300cc Bigbikes</title>
-<meta name="description" content="Browse the RNR BIGBIKES RENTAL fleet — Kawasaki, Honda, BMW, Suzuki, Yamaha, Benelli, Bristol & CFMoto. Filter by brand, engine size and type. 400cc to 1,300cc available in Quezon City.">
+<meta name="description" content="Browse the RNR BIGBIKES RENTAL fleet — Kawasaki, Honda, BMW, Suzuki, Benelli, Bristol & CFMoto. Filter by brand, engine size and type. 400cc to 1,300cc available in Quezon City.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
 <meta property="og:url" content="https://rnrbigbikesrental.com/fleet.html">
 <meta property="og:site_name" content="RNR BIGBIKES RENTAL">
 <meta property="og:title" content="Our Fleet | RNR BIGBIKES RENTAL — 400cc to 1,300cc Bigbikes">
-<meta property="og:description" content="Browse the RNR BIGBIKES RENTAL fleet — Kawasaki, Honda, BMW, Suzuki, Yamaha, Benelli, Bristol &amp; CFMoto. Filter by brand, engine size and type. 400cc to 1,300cc available in Quezon City.">
+<meta property="og:description" content="Browse the RNR BIGBIKES RENTAL fleet — Kawasaki, Honda, BMW, Suzuki, Benelli, Bristol &amp; CFMoto. Filter by brand, engine size and type. 400cc to 1,300cc available in Quezon City.">
 <meta property="og:image" content="https://rnrbigbikesrental.com/assets/banner.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Our Fleet | RNR BIGBIKES RENTAL — 400cc to 1,300cc Bigbikes">
@@ -31,7 +31,7 @@
   <div class="wrap">
     <nav>
       <a class="brand" href="index.html" style="text-decoration:none">
-        <img class="logo-slot" src="assets/logo.jpg" alt="RnR Big Bikes Rental logo">
+        <img class="logo-slot" src="assets/logo-sm.jpg" alt="RNR BIGBIKES RENTAL logo">
         <div><b>RNR BIGBIKES RENTAL</b><span class="jp" lang="ja">RNR大型バイクレンタル</span><span class="loc">Manila, Philippines | Osaka, Japan</span></div>
       </a>
       <div class="nav-links" id="navLinks">
@@ -102,7 +102,7 @@
 <div class="modal" id="qv">
   <div class="modal-bg" data-close></div>
   <div class="modal-card">
-    <button class="mclose" data-close>&times;</button>
+    <button class="mclose" data-close aria-label="Close">&times;</button>
     <div class="modal-img" id="qvImg"></div>
     <div class="modal-body">
       <div class="brand-eyebrow" id="qvBrand"></div>
@@ -148,7 +148,7 @@
   function card(b){
     var rate = (b.rates&&b.rates.length) ? ('From &#8369;'+b.rates[0].price+' <span style=\"color:var(--smoke);font-size:.8em\">/day</span>') : '<span style=\"color:var(--amber)\">Price on inquiry</span>';
     return '<div class="bike-card">'+
-      '<div class="ph-img"><span class="badge-cc">'+b.ccLabel+'</span>'+(b.photo?'<img src="'+b.photo+'" style="width:100%;height:100%;object-fit:cover">':'')+'</div>'+
+      '<div class="ph-img"><span class="badge-cc">'+b.ccLabel+'</span>'+(b.photo?'<img src="'+b.photo+'" alt="'+b.brand+' '+b.name+'" loading="lazy" style="width:100%;height:100%;object-fit:cover">':'')+'</div>'+
       '<div class="b">'+
         '<div class="brand-eyebrow">'+b.brand+' &middot; '+b.type+'</div>'+
         '<h3>'+b.name+'</h3>'+
@@ -180,7 +180,7 @@
     document.getElementById('qvBrand').textContent=b.brand+' · '+b.type+' · '+b.ccLabel;
     document.getElementById('qvName').textContent=b.name;
     document.getElementById('qvBlurb').textContent=b.blurb;
-    document.getElementById('qvImg').innerHTML = b.photo?'<img src="'+b.photo+'" style="width:100%;height:100%;object-fit:cover">':'';
+    document.getElementById('qvImg').innerHTML = b.photo?'<img src="'+b.photo+'" alt="'+b.brand+' '+b.name+'" style="width:100%;height:100%;object-fit:cover">':'';
     var specs=[['Engine',b.engine],['Displacement',b.displacement],['Power',b.power],['Torque',b.torque],['Transmission',b.transmission],['Seat height',b.seat]];
     document.getElementById('qvSpecs').innerHTML=specs.map(s=>'<div class="s"><div class="k">'+s[0]+'</div><div class="v">'+s[1]+'</div></div>').join('');
     document.getElementById('qvMore').href='bike-'+b.id+'.html';

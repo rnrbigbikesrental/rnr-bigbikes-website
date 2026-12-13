@@ -50,8 +50,8 @@ const CFG = {
   BUSINESS: {
     name: 'RNR BIGBIKES RENTAL',
     jp: 'RNR大型バイクレンタル',
-    address: '262m Dakila St Batasan Hills Quezon City',
-    phone: '09949691188',
+    address: '262m Dakila St, Batasan Hills, Quezon City',
+    phone: '0994 969 1188',
     email: 'rnrbigbikesrental@gmail.com',
     messenger: 'https://m.me/134176836440338'   // temporary page while the main page has technical difficulties
   },
@@ -392,7 +392,7 @@ function markPaid(ref, sig, type, amount, via) {
       button_('🪪 Upload your IDs securely', uploadLink_(b)) +
       '<p style="color:#777;font-size:13px">Only our team can see your files, and they are deleted ' + CFG.ID_KEEP_MONTHS + ' months after your rental.</p>' : '') +
     '<p>Bring the original IDs at pick-up. The refundable security deposit is paid at pick-up.</p>' +
-    '<p>Need to reschedule? One free reschedule, subject to availability, within 7 days of your original date.</p>' +
+    '<p>Need to reschedule? One free reschedule, subject to availability, within 7 days of your original date. Beyond 7 days, the payment is forfeited.</p>' +
     '<p>🆘 <b>Save this for your ride:</b> <a href="' + siteUrl_() + '/help.html">Need help on the road?</a> — call 911 or RNR, share your location, and find the nearest hospital, vulcanizing shop or gas station.</p>' + footer_(),
     [pdf]);
   alert_('💰 Paid ' + b.Ref + ' — ' + invNo, b.Name + ' · ' + b.Bike + '\n' + peso_(amt + fee) + ' via ' + via + ' (' + type.toLowerCase() + ')' +

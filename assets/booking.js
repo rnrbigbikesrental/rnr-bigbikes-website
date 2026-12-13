@@ -227,7 +227,7 @@
     var days = Number($("bkDays").value) || 0;
     out.innerHTML = "🧭 <b>Estimated route:</b> Shop → " + r.order.map(function (i) { return esc(byI[i].name.split(" (")[0]); }).join(" → ") +
       " → Shop ≈ <b>" + r.km + " km</b> round trip" + (days ? " (≈ " + Math.round(r.km / days) + " km/day)" : "") +
-      '.<br><small>Rates include a daily km allowance (150 or 250 km/day). Extra km are charged per km — see Excess Usage above. Distances are estimates.</small>';
+      '.<br><small>Most rates include a daily km allowance (150 or 250 km/day); some bikes are unlimited km. Extra km beyond the allowance are charged per km — see Excess Usage above. Distances are estimates.</small>';
   }
   drawChips();
 

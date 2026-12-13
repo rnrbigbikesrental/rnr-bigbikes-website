@@ -27,7 +27,7 @@ var FB_PIXEL_ID = "28183779604608992";
     var bar = document.createElement('div');
     bar.className = 'cookie-bar';
     bar.innerHTML =
-      '<span>We use cookies and similar tools (including Google &amp; Meta) to improve your experience and measure our ads. See our <a href="privacy.html">Privacy Policy</a>.</span>' +
+      '<span>This site uses cookies, including the Meta (Facebook) Pixel, to measure our ads. By continuing to browse, you agree. See our <a href="privacy.html">Privacy Policy</a>.</span>' +
       '<button type="button" class="cookie-ok">Got it</button>';
     document.body.appendChild(bar);
     bar.addEventListener('click', function (e) {

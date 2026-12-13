@@ -14,15 +14,15 @@ var RNR_MSGR_NOTE = "Our main Facebook page is having technical difficulties, so
 var ALL_APPS = ["call", "sms", "whatsapp", "viber", "telegram", "line"];
 
 var RNR_CONTACTS = [
-  { name: "SHAI",   num: "09074123556", apps: ["call", "sms"], note: "Text & call only" },
   { name: "ALEX",   num: "09949691188", apps: ALL_APPS },
+  { name: "SHAI",   num: "09074123556", apps: ["call", "sms"], note: "Text & call only" },
   { name: "SHAI",   num: "09301592731", apps: ALL_APPS },
   { name: "JESSIE", num: "09265734667", apps: ALL_APPS },
   { name: "KIKO",   num: "09064328085", apps: ALL_APPS }
 ];
 
 // Other lines (call / text only) — shown on the Contact page.
-var RNR_OTHER_LINES = ["09938414708", "09928807304", "09566690912"];
+var RNR_OTHER_LINES = [];   // add numbers here, e.g. ["09xxxxxxxxx"]
 
 // Number used for "chat with us" buttons (payment questions, ID upload help, etc.)
 var RNR_MAIN = "09949691188";

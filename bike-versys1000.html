@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bike Details | RNR BIGBIKES RENTAL</title>
-<meta name="description" content="Full specs and rental rates for RNR BIGBIKES RENTAL units — 400cc to 1,340cc in Quezon City, Philippines.">
+<title>Kawasaki Versys 1000 SE Rental | RNR BIGBIKES RENTAL</title>
+<meta name="description" content="Rent the Kawasaki Versys 1000 SE (1043cc Adventure) in Quezon City — specs, rates, live availability and online booking. Delivery up to 200 km.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -20,12 +20,12 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://rnrbigbikesrental.com/bike-versys1000.html">
 <meta property="og:site_name" content="RNR BIGBIKES RENTAL">
-<meta property="og:title" content="Bike Details | RNR BIGBIKES RENTAL">
-<meta property="og:description" content="Full specs and rental rates for RNR BIGBIKES RENTAL units — 400cc to 1,340cc in Quezon City, Philippines.">
-<meta property="og:image" content="https://rnrbigbikesrental.com/assets/banner.jpg">
+<meta property="og:title" content="Kawasaki Versys 1000 SE Rental | RNR BIGBIKES RENTAL">
+<meta property="og:description" content="Rent the Kawasaki Versys 1000 SE (1043cc Adventure) in Quezon City — specs, rates, live availability and online booking. Delivery up to 200 km.">
+<meta property="og:image" content="https://rnrbigbikesrental.com/assets/bikes/versys1000.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Bike Details | RNR BIGBIKES RENTAL">
-<meta name="twitter:image" content="https://rnrbigbikesrental.com/assets/banner.jpg">
+<meta name="twitter:title" content="Kawasaki Versys 1000 SE Rental | RNR BIGBIKES RENTAL">
+<meta name="twitter:image" content="https://rnrbigbikesrental.com/assets/bikes/versys1000.jpg">
 </head>
 <body>
 
@@ -33,7 +33,7 @@
   <div class="wrap">
     <nav>
       <a class="brand" href="index.html" style="text-decoration:none">
-        <img class="logo-slot" src="assets/logo.jpg" alt="RnR Big Bikes Rental logo">
+        <img class="logo-slot" src="assets/logo-sm.jpg" alt="RNR BIGBIKES RENTAL logo">
         <div><b>RNR BIGBIKES RENTAL</b><span class="jp" lang="ja">RNR大型バイクレンタル</span><span class="loc">Manila, Philippines | Osaka, Japan</span></div>
       </a>
       <div class="nav-links" id="navLinks">
@@ -70,7 +70,7 @@
         <div class="rate-box">
           <div class="from">Daily Rate</div>
           <div id="pRate"></div>
-          <div style="font-family:var(--cond);color:var(--smoke);font-size:.85rem;margin-top:8px">Reservation: ₱1,000/day per bike to secure your slot — deductible from your total. Excess km/hour charges apply beyond your allowance.</div>
+          <div style="font-family:var(--cond);color:var(--smoke);font-size:.85rem;margin-top:8px">Reservation: ₱1,000/day per bike to secure your slot — deductible from your total. Excess hour charges apply, and excess km beyond your daily allowance (not on unlimited-km bikes).</div>
         </div>
         <div class="product-actions">
           <a class="btn" href="rates.html?bike=versys1000#booking">Book This Bike</a>
@@ -133,7 +133,7 @@
   mb.addEventListener('click',function(){nl.classList.toggle('open')});
 
   var b=BIKES.find(function(x){return x.id==="versys1000";})||BIKES[0];
-  document.title=b.name+' | RNR BIGBIKES RENTAL';
+  document.title=b.brand+' '+b.name+' Rental | RNR BIGBIKES RENTAL';
   document.getElementById('crumbName').textContent=b.name;
   document.getElementById('pBrand').textContent=b.brand;
   document.getElementById('pName').textContent=b.name;
@@ -150,7 +150,7 @@
   }
   document.getElementById('pRate').innerHTML=rateHTML(b);
 
-  if(b.photo){document.getElementById('galMain').innerHTML='<img src="'+b.photo+'" style="width:100%;height:100%;object-fit:cover;border-radius:12px">';}
+  if(b.photo){document.getElementById('galMain').innerHTML='<img src="'+b.photo+'" alt="'+b.brand+' '+b.name+'" style="width:100%;height:100%;object-fit:cover;border-radius:12px">';}
 
   var rows=[['Brand',b.brand],['Model',b.name],['Engine',b.engine],['Displacement',b.displacement],
     ['Maximum power',b.power],['Maximum torque',b.torque],['Transmission',b.transmission],
@@ -162,7 +162,7 @@
   document.getElementById('related').innerHTML=rel.map(function(x){
     var from=x.rates&&x.rates.length?('From &#8369;'+x.rates[0].price+' /day'):'Price on inquiry';
     return '<a class="bike-card" href="bike-'+x.id+'.html" style="text-decoration:none">'+
-      '<div class="ph-img"><span class="badge-cc">'+x.ccLabel+'</span>'+(x.photo?'<img src="'+x.photo+'" style="width:100%;height:100%;object-fit:cover">':'')+'</div>'+
+      '<div class="ph-img"><span class="badge-cc">'+x.ccLabel+'</span>'+(x.photo?'<img src="'+x.photo+'" alt="'+x.brand+' '+x.name+'" loading="lazy" style="width:100%;height:100%;object-fit:cover">':'')+'</div>'+
       '<div class="b"><div class="brand-eyebrow">'+x.brand+' &middot; '+x.type+'</div><h3>'+x.name+'</h3>'+
       '<div class="meta">'+from+'</div></div></a>';
   }).join('');
