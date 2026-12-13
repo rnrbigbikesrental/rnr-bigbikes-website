@@ -742,6 +742,41 @@
 .addr-title{font-family:var(--cond);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:12px;color:var(--cyan-bright)}
 .addr-map{height:260px;border-radius:10px;border:1px solid var(--line);background:#121317;z-index:1}
 .map-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:8px}
+.map-hint{margin:-2px 0 2px}
+.map-search{display:flex;gap:8px}
+.field .map-search input{flex:1;min-width:0}
+.map-search .btn{flex:none}
+.map-res{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;background:#15161b;max-height:250px;overflow:auto}
+.map-res button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--bone);padding:10px 12px;cursor:pointer;font:inherit;font-size:.92rem}
+.map-res li:last-child button{border-bottom:0}
+.map-res button:hover,.map-res button:focus{background:rgba(31,217,255,.1);outline:none}
+.map-res small{display:block;color:var(--smoke);font-size:.78rem;margin-top:2px}
+.map-res .combo-none{padding:10px 12px;color:var(--smoke);font-size:.86rem}
+.map-full-head{display:none}
+.map-field.map-full{position:fixed;inset:0;z-index:3000;margin:0;background:#0d0e12;padding:12px 12px calc(12px + env(safe-area-inset-bottom));gap:8px}
+.map-field.map-full>label,.map-field.map-full>.map-hint,.map-field.map-full #bkMapBig{display:none}
+.map-field.map-full .map-full-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.map-field.map-full .map-full-head b{font-family:var(--display);font-size:1.4rem;letter-spacing:.03em;color:var(--cyan-bright)}
+.map-field.map-full .addr-map{flex:1;height:auto;min-height:0}
+.map-field.map-full .map-row{margin-top:0}
+.map-field.map-full .map-res{max-height:35vh}
+/* type-to-search boxes */
+.combo{position:relative}
+.combo::after{content:"\25BE";position:absolute;right:12px;top:22px;transform:translateY(-50%);color:var(--smoke);pointer-events:none;font-size:.85rem}
+.area-find::after{content:"\2315";font-size:1.05rem}
+.field .combo-in{padding-right:32px;text-overflow:ellipsis}
+.field .combo-in:disabled{opacity:.55;cursor:not-allowed}
+.combo-src{position:absolute!important;left:0;bottom:0;width:1px!important;height:1px!important;opacity:0;pointer-events:none}
+.combo-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;list-style:none;margin:0;padding:4px;background:#15161b;border:1px solid var(--cyan-bright);border-radius:10px;max-height:min(300px,45vh);overflow:auto;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.combo-list li{padding:10px 12px;border-radius:7px;cursor:pointer;color:var(--bone);font-size:.94rem;line-height:1.3}
+.combo-list li:hover{background:rgba(255,255,255,.05)}
+.combo-list li.on{background:rgba(31,217,255,.16)}
+.combo-list li[aria-selected="true"]{color:var(--cyan-bright);font-weight:700}
+.combo-list li small{display:block;color:var(--smoke);font-size:.78rem;font-weight:400;margin-top:2px}
+.combo-list .combo-none{color:var(--smoke);cursor:default;font-size:.85rem}
+.combo-list .combo-none:hover{background:none}
+.phone-row .combo{flex:0 0 112px}
+.phone-row .combo-list{right:auto;width:min(270px,80vw)}
 [hidden]{display:none!important}
 /* calendar day colours: green = available, orange = part of the day booked, red = fully booked */
 .flatpickr-day.flatpickr-disabled,.flatpickr-day.flatpickr-disabled:hover{color:rgba(255,255,255,.22)}

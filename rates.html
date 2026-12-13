@@ -269,15 +269,22 @@
         <div class="field full addr-block" id="bkAddrBlock" hidden>
           <div class="addr-title">Delivery / Pick-Up Address</div>
           <div class="form-grid">
+            <div class="field full"><label for="bkArea">Quick Find: Your Barangay Or City <span class="lbl-note">(fills in Province, City &amp; Barangay)</span></label>
+              <div class="combo area-find"><input id="bkArea" type="text" class="combo-in" placeholder="Type e.g. Batasan Hills or Quezon City" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bkAreaList"><ul id="bkAreaList" class="combo-list" role="listbox" hidden></ul></div></div>
             <div class="field full"><label for="bkStreet">House No. / Unit, Street, Subdivision *</label><input id="bkStreet" type="text" placeholder="e.g. 12 Mabini St, Villa Verde Subd." autocomplete="address-line1" autocapitalize="words"></div>
             <div class="field"><label for="bkProv">Province *</label><select id="bkProv" disabled><option value="">Loading…</option></select></div>
             <div class="field"><label for="bkCity">City / Municipality *</label><select id="bkCity" disabled><option value="">— City / Municipality —</option></select></div>
             <div class="field"><label for="bkBrgy">Barangay *</label><select id="bkBrgy" disabled><option value="">— Barangay —</option></select></div>
             <div class="field"><label for="bkZip">ZIP Code <span class="lbl-note">(auto)</span></label><input id="bkZip" type="text" inputmode="numeric" maxlength="4" placeholder="Fills in automatically"></div>
-            <div class="field full"><label>Pin Your Exact Spot <span class="lbl-note">(optional)</span></label>
+            <div class="field full map-field" id="bkMapWrap"><label for="bkMapQ">Delivery Spot On The Map <span class="lbl-note">(optional)</span></label>
+              <p class="fld-hint map-hint">Can be different from the address above &mdash; e.g. your office, a mall or a gas station.</p>
+              <div class="map-full-head"><b>Delivery Spot</b><button type="button" class="btn sm" id="bkMapDone">Done</button></div>
+              <div class="map-search"><input id="bkMapQ" type="search" placeholder="Search a place, e.g. SM North EDSA" autocomplete="off" enterkeyhint="search"><button type="button" class="btn sm" id="bkMapGo">Search</button></div>
+              <ul id="bkMapRes" class="map-res" hidden></ul>
               <div id="bkMap" class="addr-map"></div>
-              <div class="map-row"><button type="button" class="btn outline sm" id="bkLocate">📍 Use My Location</button><span class="fld-hint" id="bkMapNote">The pin moves to your address automatically once you pick it above. You can drag it, tap the map, or use your location.</span></div>
+              <div class="map-row"><button type="button" class="btn outline sm" id="bkLocate">📍 Use My Location</button><button type="button" class="btn outline sm" id="bkMapBig">⛶ Bigger Map</button><span class="fld-hint" id="bkMapNote">The pin moves to your address automatically. You can also search a place, tap the map, or use your location.</span></div>
             </div>
+            <div class="field full"><label for="bkLandmark">Landmark / Meeting Point <span class="lbl-note">(optional)</span></label><input id="bkLandmark" type="text" maxlength="100" placeholder="e.g. In front of 7-Eleven, blue gate" autocapitalize="sentences"></div>
           </div>
           <p class="form-note" style="margin:6px 0 0">We deliver within about 200 km of our shop. The delivery fee is confirmed in your quote.</p>
         </div>

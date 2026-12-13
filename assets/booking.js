@@ -14,6 +14,111 @@
     f.classList.toggle("has-err", !!msg);
   }
 
+  /* ---------- type-to-search lists (long dropdowns are hard to scroll on phones) ---------- */
+  function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9+]+/g, " ").trim(); }
+  // inp + list: a text box with a list under it. find(text) → { rows:[{html}], active, msg }. onPick(row).
+  function searchList(inp, list, find, onPick, onClose) {
+    var rows = [], active = -1;
+    function highlight() {
+      var lis = list.querySelectorAll("li[data-k]");
+      for (var k = 0; k < lis.length; k++) lis[k].classList.toggle("on", k === active);
+      var li = lis[active];
+      if (!li) { inp.removeAttribute("aria-activedescendant"); return; }
+      inp.setAttribute("aria-activedescendant", li.id);
+      if (li.offsetTop < list.scrollTop) list.scrollTop = li.offsetTop;
+      else if (li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = li.offsetTop + li.offsetHeight - list.clientHeight;
+    }
+    function render() {
+      var r = find(inp.value);
+      rows = r.rows || [];
+      active = r.active != null ? r.active : (rows.length && inp.value.trim() ? 0 : -1);
+      list.innerHTML = rows.map(function (x, k) {
+        return '<li role="option" id="' + list.id + "-" + k + '" data-k="' + k + '"' + (x.sel ? ' aria-selected="true"' : "") + ">" + x.html + "</li>";
+      }).join("") + (r.msg ? '<li class="combo-none">' + esc(r.msg) + "</li>" : "");
+      list.scrollTop = 0;
+      open();
+      highlight();
+    }
+    function open() { if (!list.innerHTML) return close(); list.hidden = false; inp.setAttribute("aria-expanded", "true"); }
+    function close() { list.hidden = true; inp.setAttribute("aria-expanded", "false"); }
+    function pick(k) { var x = rows[k]; if (!x) return; close(); onPick(x); }
+    inp.addEventListener("input", render);
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (list.hidden) return render();
+        if (!rows.length) return;
+        active = e.key === "ArrowDown" ? Math.min(rows.length - 1, active + 1) : Math.max(0, active - 1);
+        highlight();
+      } else if (e.key === "Enter") {
+        if (!list.hidden && active >= 0) { e.preventDefault(); pick(active); }
+      } else if (e.key === "Escape") {
+        if (!list.hidden) { e.preventDefault(); close(); if (onClose) onClose(); }
+      }
+    });
+    inp.addEventListener("blur", function () {
+      setTimeout(function () { if (document.activeElement !== inp) { close(); if (onClose) onClose(); } }, 150);
+    });
+    list.addEventListener("mousedown", function (e) { e.preventDefault(); });   // keep the typing box focused
+    list.addEventListener("click", function (e) { var li = e.target.closest("li[data-k]"); if (li) pick(Number(li.getAttribute("data-k"))); });
+    return { render: render, close: close };
+  }
+  // Put a type-to-search box in front of a <select>. The select stays (hidden) and still holds the value.
+  function comboSelect(sel, o) {
+    o = o || {};
+    var wrap = document.createElement("div"); wrap.className = "combo";
+    var inp = document.createElement("input");
+    inp.type = "text"; inp.className = "combo-in"; inp.id = sel.id + "Q"; inp.autocomplete = "off"; inp.spellcheck = false;
+    inp.setAttribute("role", "combobox"); inp.setAttribute("aria-autocomplete", "list"); inp.setAttribute("aria-expanded", "false");
+    var list = document.createElement("ul"); list.className = "combo-list"; list.id = sel.id + "List"; list.setAttribute("role", "listbox"); list.hidden = true;
+    inp.setAttribute("aria-controls", list.id);
+    var label = document.querySelector('label[for="' + sel.id + '"]');
+    if (label) label.htmlFor = inp.id; else inp.setAttribute("aria-label", sel.getAttribute("aria-label") || "");
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(inp); wrap.appendChild(list); wrap.appendChild(sel);
+    sel.classList.add("combo-src"); sel.tabIndex = -1; sel.setAttribute("aria-hidden", "true");
+    function shown(op) { return o.short ? o.short(op.text) : op.text; }
+    function current() { var op = sel.options[sel.selectedIndex]; return op && op.value !== "" ? op : null; }
+    function sync() {
+      var op = current();
+      inp.value = op ? shown(op) : "";
+      inp.disabled = sel.disabled;
+      inp.placeholder = sel.disabled ? (o.waiting || (sel.options[0] ? sel.options[0].text : "")) : (o.placeholder || "Tap, then type to search");
+    }
+    var box = searchList(inp, list, function (q) {
+      var nq = norm(q), words = nq ? nq.split(" ") : [], out = [], cur = sel.selectedIndex;
+      for (var i = 0; i < sel.options.length; i++) {
+        var op = sel.options[i]; if (op.value === "") continue;
+        var t = norm(op.text);
+        if (words.every(function (w) { return t.indexOf(w) >= 0; })) out.push({ i: i, first: nq ? (t.indexOf(nq) === 0 ? 2 : (t.indexOf(" " + nq) >= 0 ? 1 : 0)) : 0 });
+      }
+      if (nq) out.sort(function (a, b) { return (b.first - a.first) || (a.i - b.i); });
+      var MAX = 400, more = out.length > MAX;
+      out = out.slice(0, MAX);
+      var rows = out.map(function (x) { return { i: x.i, sel: x.i === cur, html: esc(sel.options[x.i].text) }; });
+      var act = null;
+      if (!nq) rows.forEach(function (r, k) { if (r.sel) act = k; });
+      return { rows: rows, active: act, msg: !rows.length ? (o.none || "No match. Check the spelling.") : (more ? "Keep typing to narrow it down…" : "") };
+    }, function (row) {
+      sel.selectedIndex = row.i;
+      inp.value = shown(sel.options[row.i]);
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      sync();
+    }, sync);
+    inp.addEventListener("focus", function () {
+      var op = current();
+      inp.value = "";
+      inp.placeholder = op ? shown(op) + " (type to change)" : (o.placeholder || "Type to search");
+      box.render();
+      var on = list.querySelector('[aria-selected="true"]');
+      if (on) list.scrollTop = Math.max(0, on.offsetTop - 60);
+    });
+    inp.addEventListener("click", function () { if (list.hidden) box.render(); });
+    sel._sync = sync; sel._combo = inp;
+    sync();
+    return sync;
+  }
+
   /* ---------- bikes dropdown (+ ?bike=z650 from the bike pages) ---------- */
   var sel = $("bkBike");
   BIKES.forEach(function (b) {
@@ -47,6 +152,7 @@
     ["+39", "🇮🇹 +39 Italy"], ["+34", "🇪🇸 +34 Spain"], ["+31", "🇳🇱 +31 Netherlands"], ["+64", "🇳🇿 +64 New Zealand"], ["other", "🌐 Other (type +code)"]];
   var ccSel = $("bkCC");
   CC.forEach(function (c) { var o = document.createElement("option"); o.value = c[0]; o.textContent = c[1]; ccSel.appendChild(o); });
+  comboSelect(ccSel, { placeholder: "Type a country", short: function (t) { return t.replace(/^(\S+ \+\d+).*$/, "$1").replace(/^(\S+ Other).*$/, "$1"); } });
   ccSel.addEventListener("change", function () {
     $("bkPhone").placeholder = ccSel.value === "+63" ? "917 123 4567" : (ccSel.value === "other" ? "+code number" : "Phone number");
   });
@@ -254,56 +360,125 @@
   $("bkHelmets").addEventListener("input", estimate);
   drawChips();
 
-  /* ---------- delivery address: province → city → barangay → ZIP, map pin ---------- */
-  var addrIndex = null, provData = null;
+  /* ---------- delivery address: quick find, province → city → barangay → ZIP, map pin ---------- */
+  var addrIndex = null, provData = null, provCache = {}, provSeq = 0;
   function getJSON(url, cb) { fetch(url).then(function (r) { return r.json(); }).then(cb).catch(function () { cb(null); }); }
   function opt(v, t) { var o = document.createElement("option"); o.value = v; o.textContent = t; return o; }
-  function fillSelect(el, first, items) { el.innerHTML = ""; el.appendChild(opt("", first)); items.forEach(function (x) { el.appendChild(opt(x[0], x[1])); }); el.disabled = !items.length; }
+  function fillSelect(el, first, items) { el.innerHTML = ""; el.appendChild(opt("", first)); items.forEach(function (x) { el.appendChild(opt(x[0], x[1])); }); el.disabled = !items.length; if (el._sync) el._sync(); }
   function cityLabel(n) { return n.replace(/^City of (.+)$/, "$1 City").replace(/^Science City of (.+)$/, "$1 (Science City)"); }
+  comboSelect($("bkProv"), { placeholder: "Type a province", waiting: "Loading…" });
+  comboSelect($("bkCity"), { placeholder: "Type a city / municipality", waiting: "Choose a province first" });
+  comboSelect($("bkBrgy"), { placeholder: "Type a barangay", waiting: "Choose a city first" });
+  function loadIndex(cb) {
+    if (addrIndex) return cb && cb();
+    getJSON("assets/address/index.json", function (j) {
+      if (addrIndex) return cb && cb();
+      addrIndex = j || [];
+      fillSelect($("bkProv"), "— Province —", addrIndex.map(function (p) { return [p.id, p.n]; }));
+      if (!j) setErr("bkProv", "Couldn't load the list — please type your full address in Notes.");
+      if (cb) cb();
+    });
+  }
+  function loadProv(id, cb) {
+    if (provCache[id]) return cb(provCache[id]);
+    getJSON("assets/address/" + id + ".json", function (d) { if (d) provCache[id] = d; cb(d); });
+  }
   function showAddress() {
     var need = $("bkDelivery").value !== "No";
     $("bkAddrBlock").hidden = !need;
     $("bkHomeAddr").hidden = need;
-    if (need && !addrIndex) {
-      getJSON("assets/address/index.json", function (j) {
-        addrIndex = j || [];
-        fillSelect($("bkProv"), "— Province —", addrIndex.map(function (p) { return [p.id, p.n]; }));
-        if (!j) setErr("bkProv", "Couldn't load the list — please type your full address in Notes.");
-      });
-    }
-    if (need) loadMap();
+    if (need) { loadIndex(); loadMap(); }
   }
   $("bkDelivery").addEventListener("change", showAddress);
-  $("bkProv").addEventListener("change", function () {
+  function setProv(id, cb) {
     provData = null; fillSelect($("bkCity"), "— City / Municipality —", []); fillSelect($("bkBrgy"), "— Barangay —", []); $("bkZip").value = "";
-    var id = this.value; if (!id) return;
-    getJSON("assets/address/" + id + ".json", function (d) {
+    var seq = ++provSeq;
+    if (!id) return;
+    loadProv(id, function (d) {
+      if (seq !== provSeq) return;
       provData = d;
       if (d) fillSelect($("bkCity"), "— City / Municipality —", d.cities.map(function (c, i) { return [String(i), cityLabel(c.n)]; }));
+      if (cb) cb();
     });
-  });
+  }
+  $("bkProv").addEventListener("change", function () { setErr("bkProv", ""); setProv(this.value); });
   function city() { return provData && provData.cities[Number($("bkCity").value)]; }
-  $("bkCity").addEventListener("change", function () {
-    var c = this.value !== "" && city();
+  function cityChanged() {
+    var c = $("bkCity").value !== "" && city();
     fillSelect($("bkBrgy"), "— Barangay —", c ? c.b.map(function (b) { var n = Array.isArray(b) ? b[0] : b; return [n, n]; }) : []);
     $("bkZip").value = c ? c.z : "";
-    autoPin();
-  });
-  $("bkBrgy").addEventListener("change", function () {
+  }
+  function brgyChanged() {
     var c = city(); if (!c) return;
     var hit = c.b.filter(function (b) { return Array.isArray(b) && b[0] === $("bkBrgy").value; })[0];
     $("bkZip").value = hit ? hit[1] : c.z;
-    autoPin();
-  });
+  }
+  $("bkCity").addEventListener("change", function () { setErr("bkCity", ""); cityChanged(); autoPin(); });
+  $("bkBrgy").addEventListener("change", function () { setErr("bkBrgy", ""); brgyChanged(); autoPin(); });
   $("bkStreet").addEventListener("change", autoPin);
   function fullAddress() {
-    var c = city(), prov = provData ? provData.p : "";
+    var c = city(), prov = provData ? provData.p : "", mark = $("bkLandmark").value.replace(/\s+/g, " ").trim();
     return [smartCaps($("bkStreet").value), $("bkBrgy").value ? "Brgy. " + $("bkBrgy").value : "", c ? cityLabel(c.n) : "", prov].filter(Boolean).join(", ") +
-      ($("bkZip").value ? " " + $("bkZip").value.trim() : "");
+      ($("bkZip").value ? " " + $("bkZip").value.trim() : "") + (mark ? " · Landmark: " + mark : "");
+  }
+
+  // Quick find: type a barangay or city from any province on our list; picking one fills Province, City, Barangay and ZIP.
+  var areaRows = null, areaLoading = false;
+  function buildArea() {
+    if (areaRows || areaLoading) return;
+    areaLoading = true;
+    loadIndex(function () {
+      var left = addrIndex.length, rows = [];
+      if (!left) { areaRows = []; areaLoading = false; return; }
+      addrIndex.forEach(function (p) {
+        loadProv(p.id, function (d) {
+          if (d) d.cities.forEach(function (c, ci) {
+            var town = cityLabel(c.n);
+            rows.push({ p: p.id, c: ci, b: "", name: town, where: p.n, n: norm(town), all: norm(town + " " + p.n), city: 1 });
+            c.b.forEach(function (b) {
+              var bn = Array.isArray(b) ? b[0] : b;
+              rows.push({ p: p.id, c: ci, b: bn, name: bn, where: town + ", " + p.n, n: norm(bn), all: norm(bn + " " + town + " " + p.n), city: 0 });
+            });
+          });
+          if (--left === 0) { areaRows = rows; areaLoading = false; if (document.activeElement === $("bkArea") && $("bkArea").value) area.render(); }
+        });
+      });
+    });
+  }
+  var area = searchList($("bkArea"), $("bkAreaList"), function (q) {
+    var nq = norm(q);
+    if (nq.length < 2) return { rows: [], msg: q.trim() ? "Keep typing…" : "" };
+    if (!areaRows) { buildArea(); return { rows: [], msg: "Loading the list…" }; }
+    var words = nq.split(" "), hits = [];
+    for (var i = 0; i < areaRows.length && hits.length < 2000; i++) {
+      var r = areaRows[i];
+      if (words.every(function (w) { return r.all.indexOf(w) >= 0; }))
+        hits.push({ r: r, score: (r.n.indexOf(nq) === 0 ? 4 : r.n.indexOf(nq) >= 0 ? 2 : 0) + r.city });
+    }
+    hits.sort(function (a, b) { return (b.score - a.score) || (a.r.name.length - b.r.name.length); });
+    var rows = hits.slice(0, 40).map(function (h) {
+      return { r: h.r, html: "<b>" + esc(h.r.name) + "</b><small>" + (h.r.city ? "City / Municipality · " : "") + esc(h.r.where) + "</small>" };
+    });
+    return { rows: rows, msg: rows.length ? "" : "Not found. Check the spelling, or fill in the boxes below." };
+  }, function (row) { chooseArea(row.r); });
+  $("bkArea").addEventListener("focus", buildArea);
+  function chooseArea(r) {
+    $("bkArea").value = r.b ? r.name + ", " + r.where : r.name + ", " + r.where;
+    loadIndex(function () {
+      $("bkProv").value = r.p; $("bkProv")._sync(); setErr("bkProv", "");
+      setProv(r.p, function () {
+        $("bkCity").value = String(r.c); $("bkCity")._sync(); setErr("bkCity", "");
+        cityChanged();
+        if (r.b) { $("bkBrgy").value = r.b; $("bkBrgy")._sync(); setErr("bkBrgy", ""); brgyChanged(); }
+        autoPin();
+        if (!$("bkStreet").value.trim()) $("bkStreet").focus();
+      });
+    });
   }
 
   // Map pin (OpenStreetMap + Leaflet, loaded only when delivery is chosen)
   var map = null, marker = null, pin = "", pinByHand = false, pendingPin = null;
+  var touchMap = window.matchMedia && matchMedia("(pointer: coarse)").matches;   // phones: one finger scrolls the page, not the small map
   function loadMap() {
     if (map || window._rnrLeafletLoading) return;
     window._rnrLeafletLoading = true;
@@ -313,21 +488,24 @@
     document.head.appendChild(s);
   }
   function setPin(lat, lng, zoom, note) {
+    if (!map) { pendingPin = [lat, lng, zoom, note]; return; }
     pin = lat.toFixed(6) + "," + lng.toFixed(6);
     if (!marker) { marker = L.marker([lat, lng], { draggable: true }).addTo(map); marker.on("dragend", function () { var p = marker.getLatLng(); pinByHand = true; setPin(p.lat, p.lng); }); }
     else marker.setLatLng([lat, lng]);
     if (zoom) map.setView([lat, lng], zoom);
     $("bkMapNote").innerHTML = (note || "📍 Pin set. Drag it or tap the map to adjust.") + " <button type=\"button\" class=\"link-btn\" id=\"bkPinClear\">Remove pin</button>";
-    $("bkPinClear").onclick = function () { map.removeLayer(marker); marker = null; pin = ""; pinByHand = true; $("bkMapNote").textContent = "Tap the map to drop a pin on your exact spot (optional)."; };
+    $("bkPinClear").onclick = function () { map.removeLayer(marker); marker = null; pin = ""; pinByHand = true; $("bkMapNote").textContent = "Search a place or tap the map to drop a pin on your exact spot (optional)."; };
   }
 
   // Auto pin: look up the chosen address on OpenStreetMap (free) — street first, then barangay, then city.
-  // Skipped once the customer places the pin by hand (tap, drag or Use My Location).
+  // Skipped once the customer places the pin by hand (tap, drag, search or Use My Location).
   var geoTimer = null, geoSeq = 0;
+  function nominatim(q, limit) {
+    return fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=ph&accept-language=en&limit=" + limit + "&q=" + encodeURIComponent(q))
+      .then(function (r) { return r.json(); });
+  }
   function geocode(q, cb) {
-    fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ph&accept-language=en&q=" + encodeURIComponent(q))
-      .then(function (r) { return r.json(); }).then(function (j) { cb(j && j[0] ? [Number(j[0].lat), Number(j[0].lon)] : null); })
-      .catch(function () { cb(null); });
+    nominatim(q, 1).then(function (j) { cb(j && j[0] ? [Number(j[0].lat), Number(j[0].lon)] : null); }).catch(function () { cb(null); });
   }
   function autoPin() {
     if (pinByHand) return;
@@ -337,33 +515,81 @@
       var prov = provData ? provData.p : "", town = cityLabel(c.n), brgy = $("bkBrgy").value, street = $("bkStreet").value.trim();
       var tries = [];
       if (street && brgy) tries.push([street + ", " + brgy + ", " + town + ", " + prov, 17, "📍 Pin placed from your address — drag it to your exact gate if needed."]);
-      if (brgy) tries.push([brgy + ", " + town + ", " + prov, 15, "📍 Pin placed at your barangay — drag it to your exact spot, or tap 📍 Use My Location."]);
-      tries.push([town + ", " + prov, 13, "📍 Pin placed at your city — please drag it to your exact spot, or tap 📍 Use My Location."]);
+      if (brgy) tries.push([brgy + ", " + town + ", " + prov, 15, "📍 Pin placed at your barangay — drag it to your exact spot, search a place, or tap 📍 Use My Location."]);
+      tries.push([town + ", " + prov, 13, "📍 Pin placed at your city — please search a place, drag the pin, or tap 📍 Use My Location."]);
       var seq = ++geoSeq;
       $("bkMapNote").textContent = "Finding your address on the map…";
       (function next(i) {
         if (seq !== geoSeq || pinByHand) return;
-        if (i >= tries.length) { $("bkMapNote").textContent = "We couldn't find that address on the map — tap 📍 Use My Location or tap the map to drop the pin."; return; }
+        if (i >= tries.length) { $("bkMapNote").textContent = "We couldn't find that address on the map — search a place, tap 📍 Use My Location, or tap the map."; return; }
         geocode(tries[i][0], function (ll) {
           if (seq !== geoSeq || pinByHand) return;
           if (!ll) { setTimeout(function () { next(i + 1); }, 1100); return; }   // OpenStreetMap asks for max 1 lookup per second
-          if (map) setPin(ll[0], ll[1], tries[i][1], tries[i][2]); else pendingPin = [ll[0], ll[1], tries[i][1], tries[i][2]];
+          setPin(ll[0], ll[1], tries[i][1], tries[i][2]);
         });
       })(0);
     }, 700);
   }
   function initMap() {
-    map = L.map("bkMap", { scrollWheelZoom: false }).setView([14.65, 121.05], 11);
+    map = L.map("bkMap", { scrollWheelZoom: false, dragging: !touchMap }).setView([14.65, 121.05], 11);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
-    map.on("click", function (e) { pinByHand = true; setPin(e.latlng.lat, e.latlng.lng); });
-    setTimeout(function () { map.invalidateSize(); if (pendingPin && !pinByHand) setPin.apply(null, pendingPin); pendingPin = null; }, 200);
+    map.on("click", function (e) { pinByHand = true; geoSeq++; setPin(e.latlng.lat, e.latlng.lng); });
+    setTimeout(function () { map.invalidateSize(); if (pendingPin) setPin.apply(null, pendingPin); pendingPin = null; }, 200);
   }
   $("bkLocate").addEventListener("click", function () {
-    if (!navigator.geolocation) { $("bkMapNote").textContent = "Your browser can't share location — tap the map instead."; return; }
+    if (!navigator.geolocation) { $("bkMapNote").textContent = "Your browser can't share location — search a place or tap the map instead."; return; }
     $("bkMapNote").textContent = "Finding your location…";
-    navigator.geolocation.getCurrentPosition(function (p) { pinByHand = true; geoSeq++; if (map) setPin(p.coords.latitude, p.coords.longitude, 17, "📍 Pin set to your current location. Drag it to adjust."); },
-      function () { $("bkMapNote").textContent = "Location not allowed — tap the map to drop the pin instead."; }, { enableHighAccuracy: true, timeout: 12000 });
+    navigator.geolocation.getCurrentPosition(function (p) { pinByHand = true; geoSeq++; setPin(p.coords.latitude, p.coords.longitude, 17, "📍 Pin set to your current location. Drag it to adjust."); },
+      function () { $("bkMapNote").textContent = "Location not allowed — search a place or tap the map instead."; }, { enableHighAccuracy: true, timeout: 12000 });
   });
+
+  // Search a place (mall, gas station, office…) and move the pin there. One search per tap: OpenStreetMap's free search
+  // doesn't allow search-as-you-type.
+  var mapBusy = false, mapHits = [];
+  function mapSearch() {
+    var q = $("bkMapQ").value.replace(/\s+/g, " ").trim(), out = $("bkMapRes");
+    out.hidden = false;
+    if (q.length < 3) { out.innerHTML = '<li class="combo-none">Type a place name, e.g. SM North EDSA or Shell Commonwealth.</li>'; return; }
+    if (mapBusy) return;
+    mapBusy = true; $("bkMapGo").disabled = true;
+    out.innerHTML = '<li class="combo-none">Searching…</li>';
+    function done(j) {
+      setTimeout(function () { mapBusy = false; $("bkMapGo").disabled = false; }, 1100);
+      mapHits = j || [];
+      if (!j) { out.innerHTML = '<li class="combo-none">Search isn\'t working right now — tap the map or use your location.</li>'; return; }
+      if (!j.length) { out.innerHTML = '<li class="combo-none">No place found. Try a shorter name or a nearby landmark, or tap the map.</li>'; return; }
+      out.innerHTML = j.map(function (r, k) {
+        var parts = String(r.display_name || "").split(", ");
+        return '<li><button type="button" data-k="' + k + '"><b>' + esc(parts[0]) + "</b><small>" + esc(parts.slice(1, 4).join(", ")) + "</small></button></li>";
+      }).join("");
+    }
+    nominatim(q, 5).then(done).catch(function () { done(null); });
+  }
+  $("bkMapGo").addEventListener("click", mapSearch);
+  $("bkMapQ").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); mapSearch(); } });
+  $("bkMapRes").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-k]"); if (!b) return;
+    var r = mapHits[Number(b.getAttribute("data-k"))]; if (!r) return;
+    $("bkMapRes").hidden = true;
+    pinByHand = true; geoSeq++;
+    setPin(Number(r.lat), Number(r.lon), 17, "📍 Pin set at " + esc(String(r.display_name || "").split(", ")[0]) + ". Drag it to the exact spot if needed.");
+  });
+
+  // Bigger map: the map fills the screen so it's easy to move around and zoom; Done goes back to the form.
+  function bigMap(on) {
+    var w = $("bkMapWrap");
+    if (w.classList.contains("map-full") === on) return;
+    w.classList.toggle("map-full", on);
+    document.documentElement.classList.toggle("rnr-sheet-open", on);
+    if (map) {
+      if (touchMap) { if (on) map.dragging.enable(); else map.dragging.disable(); }
+      setTimeout(function () { map.invalidateSize(); if (marker) map.panTo(marker.getLatLng()); }, 60);
+    }
+    if (on) $("bkMapDone").focus(); else { w.scrollIntoView({ block: "center" }); $("bkMapBig").focus(); }
+  }
+  $("bkMapBig").addEventListener("click", function () { bigMap(true); });
+  $("bkMapDone").addEventListener("click", function () { bigMap(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("bkMapWrap").classList.contains("map-full")) bigMap(false); });
 
   /* ---------- voucher ---------- */
   var voucherOk = "";
@@ -400,7 +626,7 @@
       need("bkCity", $("bkCity").value !== "", "Choose a city / municipality.");
       need("bkBrgy", !!$("bkBrgy").value, "Choose a barangay.");
     }
-    if (first) { var el = $(first); el.scrollIntoView({ block: "center" }); try { el.focus({ preventScroll: true }); } catch (e) {} }
+    if (first) { var el = $(first); el = el._combo || el; el.scrollIntoView({ block: "center" }); try { el.focus({ preventScroll: true }); } catch (e) {} }
     return !first;
   }
 
@@ -438,7 +664,7 @@
     if (window.fbq) fbq("track", "Lead");
     $("bkRef").textContent = ref ? "Your reference: " + ref + "." : "";
     var box = $("bkResult"); box.style.display = "block"; box.scrollIntoView({ block: "center" });
-    ["bkName", "bkPhone", "bkEmail", "bkSocial", "bkDays", "bkDestOther", "bkHelmets", "bkAddress", "bkStreet", "bkZip", "bkNotes", "bkVoucher"].forEach(function (id) { var e = $(id); if (e) e.value = ""; });
+    ["bkName", "bkPhone", "bkEmail", "bkSocial", "bkDays", "bkDestOther", "bkHelmets", "bkAddress", "bkStreet", "bkZip", "bkLandmark", "bkArea", "bkMapQ", "bkNotes", "bkVoucher"].forEach(function (id) { var e = $(id); if (e) e.value = ""; });
     if (fpPick) fpPick.clear(); if (fpRet) fpRet.clear();
     chosen = []; drawChips(); route(); $("bkSocialType").selectedIndex = 0; $("bkVoucherMsg").textContent = ""; $("bkEmailHint").innerHTML = ""; $("bkDaysNote").textContent = "";
   }
