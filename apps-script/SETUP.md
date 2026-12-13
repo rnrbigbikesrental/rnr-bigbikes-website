@@ -28,7 +28,7 @@ settings instead (the code is also kept on GitHub, where anyone can read it).
 1. On the left, click **Triggers** (the alarm-clock icon). If you see triggers there, take a screenshot and send it to Claude before continuing.
 2. Go back to **Editor** (the `< >` icon) and open **Code.gs**.
 3. Open this link, press **Ctrl+A** (Mac: **Cmd+A**) and copy everything:
-   https://raw.githubusercontent.com/rnrbigbikesrental/rnr-bigbikes-website/site-restructure/apps-script/Code.gs
+   https://raw.githubusercontent.com/rnrbigbikesrental/rnr-bigbikes-website/main/apps-script/Code.gs
 4. In Code.gs: select everything, delete it, and paste.
 5. Click **Save** (the disk icon).
 
@@ -82,7 +82,7 @@ Claude connects the preview to the new URL. Then:
 Do this when Claude says a new version of the script is ready. The website address stays the same.
 
 1. Open **Extensions → Apps Script** → **Code.gs**.
-2. Open https://raw.githubusercontent.com/rnrbigbikesrental/rnr-bigbikes-website/site-restructure/apps-script/Code.gs
+2. Open https://raw.githubusercontent.com/rnrbigbikesrental/rnr-bigbikes-website/main/apps-script/Code.gs
    → **Cmd+A**, copy → in Code.gs select everything, delete, paste → **Save**.
 3. Choose **setup** in the dropdown → **Run**. Google asks for permission again (Drive is now used for IDs):
    **Review permissions → your account → Advanced → Go to … (unsafe) → Allow**.
@@ -182,3 +182,10 @@ Bikes count as taken for: APPROVED, PAID-RESERVATION, PAID-FULL, DOCS-OK, BOOKED
 Run **`cleanCalendar`** once in the script editor (pick it in the function list → Run). It removes calendar events of
 cancelled / declined / deleted bookings and any doubles, then puts every active booking back. Events you typed into
 the calendar yourself (without "Ref: RNR-…") are never touched. Cancelling now also removes every copy by itself.
+
+## Update: spam guard (same paste + New version)
+- The booking form now has a hidden box that only bots fill in. Those "bookings" are quietly ignored (no Sheet row, no alerts).
+- Each email / phone number can send **4 booking requests per hour**, and the whole website **25 per hour**. Over that,
+  the customer sees "You've already sent a few booking requests…" and is asked to chat or call. Website feedback (not from the
+  email link) is limited to **20 per hour**. "Bike already booked" checks don't count.
+- To change the limits: edit `SPAM` (just above `handleBooking_`) in Code.gs → Save → Deploy a **New version**.

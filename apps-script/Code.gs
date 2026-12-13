@@ -175,7 +175,19 @@ function doGet(e) {
 /* ======================================================================
  * Booking request from the website
  * ==================================================================== */
+// Spam guard: the booking form has a hidden "website" box that people never see (bots fill it in),
+// and each email / number can send only a few requests per hour, with an overall cap per hour.
+// This protects the Telegram group and the Gmail daily sending limit from fake-booking floods.
+const SPAM = { PER_PERSON_HOUR: 4, BOOKINGS_HOUR: 25, FEEDBACK_HOUR: 20 };
+function tooMany_(key, max) {
+  const cache = CacheService.getScriptCache(), n = Number(cache.get(key) || 0);
+  if (n >= max) return true;
+  cache.put(key, String(n + 1), 3600);
+  return false;
+}
+
 function handleBooking_(p) {
+  if (String(p.website || '').trim()) return { ok: true, ref: '' };   // hidden box filled in = bot: pretend it worked, save nothing
   const name = clip_(p.name, 80), contact = clip_(p.contact, 40), email = clip_(p.email, 120);
   const pickup = parseDT_(p.pickup), ret = parseDT_(p.ret);
   if (!name || !contact || !pickup || !ret) return { ok: false, error: 'missing' };
@@ -198,6 +210,9 @@ function handleBooking_(p) {
       const v = checkVoucher_(voucher, email, contact, '');
       if (!v.valid) return { ok: false, error: 'voucher', reason: v.reason };
     }
+    const digits = contact.replace(/\D/g, '').slice(-10);
+    if ((digits && tooMany_('bk:n:' + digits, SPAM.PER_PERSON_HOUR)) || (email && tooMany_('bk:e:' + email.toLowerCase(), SPAM.PER_PERSON_HOUR)) ||
+        tooMany_('bk:all', SPAM.BOOKINGS_HOUR)) return { ok: false, error: 'limit' };
     const days = daysFor_(pickup, ret);
     const pin = /^-?\d{1,2}\.\d{3,7},-?\d{1,3}\.\d{3,7}$/.test(String(p.pin || '')) ? String(p.pin) : '';
     const ref = nextRef_();
@@ -229,6 +244,7 @@ function handleFeedback_(p) {
   if (sh.getLastColumn() < 8) sh.getRange(1, 1, 1, 8).setValues([['Date', 'Name', 'Rating', 'Bike', 'Message', 'May feature', 'Ref', 'Voucher']]);
   // Feedback from the "How was your ride?" email link is tied to the booking
   const ref = clip_(p.ref, 20), b = ref && verify_('feedback', ref, p.k) ? findBooking_(ref) : null;
+  if (!b && tooMany_('fb:all', SPAM.FEEDBACK_HOUR)) return { ok: false, error: 'limit' };   // feedback not from an email link
   let code = '';
   if (b) {
     const lock = LockService.getScriptLock(); lock.waitLock(20000);

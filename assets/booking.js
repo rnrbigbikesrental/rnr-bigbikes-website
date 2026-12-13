@@ -482,8 +482,8 @@
   function loadMap() {
     if (map || window._rnrLeafletLoading) return;
     window._rnrLeafletLoading = true;
-    var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(css);
-    var s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";
+    var css = document.createElement("link"); css.rel = "stylesheet"; css.href = "assets/vendor/leaflet-1.9.4/leaflet.css"; document.head.appendChild(css);
+    var s = document.createElement("script"); s.src = "assets/vendor/leaflet-1.9.4/leaflet.js";
     s.onload = initMap; s.onerror = function () { $("bkMapNote").textContent = "Map couldn't load — the address above is enough."; };
     document.head.appendChild(s);
   }
@@ -641,7 +641,8 @@
       formType: "booking", name: $("bkName").value.trim(), contact: phoneValue(), email: $("bkEmail").value.trim(), social: $("bkSocialType").value + ": " + $("bkSocial").value.trim(),
       bike: sel.value, bikeId: bikeId(), pickup: $("bkPick").value, ret: $("bkReturn").value, days: $("bkDays").value,
       destination: dests.join(" + "), routeKm: routeKm, helmets: $("bkHelmets").value, delivery: $("bkDelivery").value,
-      address: deliver ? fullAddress() : smartCaps($("bkAddress").value), pin: deliver ? pin : "", voucher: code, notes: $("bkNotes").value.trim()
+      address: deliver ? fullAddress() : smartCaps($("bkAddress").value), pin: deliver ? pin : "", voucher: code, notes: $("bkNotes").value.trim(),
+      website: $("bkWebsite") ? $("bkWebsite").value : ""
     };
     $("bkBusy").style.display = "none";
     var btn = $("bkSubmit");
@@ -652,6 +653,7 @@
         var e = res && res.error;
         if (e === "voucher") { $("bkVoucherMsg").textContent = "❌ That voucher can't be used on this booking — remove it or check the code."; $("bkVoucher").scrollIntoView({ block: "center" }); return; }
         alert(e === "dates" ? "The return date must be after the pick-up date." : e === "missing" ? "Please complete the required fields." :
+          e === "limit" ? "You've already sent a few booking requests in the last hour. We'll get back to you soon. For anything urgent, chat with us or call 0994 969 1188." :
           "Sorry, we couldn’t send that automatically. Please try again, or chat with us / call 0994 969 1188.");
         return;
       }

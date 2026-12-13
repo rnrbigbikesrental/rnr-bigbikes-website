@@ -903,3 +903,5 @@
 .rnr-person .app-row{gap:5px}
 .rnr-person .app-chip{flex:1 1 auto;font-size:.7rem;padding:8px 7px;letter-spacing:.03em}
 html.rnr-sheet-open{overflow:hidden}
+/* hidden spam trap on the booking form (people never see it) */
+.hp-field{position:absolute!important;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}

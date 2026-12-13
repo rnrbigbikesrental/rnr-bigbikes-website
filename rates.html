@@ -26,8 +26,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+<link rel="stylesheet" href="assets/vendor/flatpickr-4.6.13/flatpickr.min.css">
+<link rel="stylesheet" href="assets/vendor/flatpickr-4.6.13/dark.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -240,6 +240,7 @@
         <div class="field"><label for="bkEmail">Email * <span class="lbl-note">(for your confirmation &amp; invoice)</span></label><input id="bkEmail" type="email" inputmode="email" placeholder="you@email.com" autocomplete="email" autocapitalize="off" spellcheck="false"><div class="fld-hint" id="bkEmailHint"></div></div>
         <div class="field"><label for="bkSocial">Social Media Profile * <span class="lbl-note">(for verification only)</span></label>
           <div class="phone-row"><select id="bkSocialType" aria-label="Social media"><option>Facebook</option><option>Instagram</option><option>TikTok</option><option>X (Twitter)</option><option>LinkedIn</option><option>Threads</option><option>Other</option></select><input id="bkSocial" type="text" placeholder="Profile link or @username" autocapitalize="off" spellcheck="false"></div></div>
+        <div class="hp-field" aria-hidden="true"><label for="bkWebsite">Leave this box empty</label><input id="bkWebsite" name="hp_url" type="text" tabindex="-1" autocomplete="off"></div>
         <div class="field full"><label for="bkBike">Motorcycle Of Choice *</label><select id="bkBike"><option value="">— Select a bike —</option></select>
           <div class="fld-hint">📅 Once you pick a bike, the calendar shows its days in colour: <b class="c-free">green</b> = available, <b class="c-part">orange</b> = booked for part of the day, <b class="c-full">red</b> = fully booked.</div></div>
         <div class="field"><label for="bkPick">Pick-Up Date / Time *</label><input id="bkPick" type="text" placeholder="Tap to pick a date &amp; time" readonly></div>
@@ -404,7 +405,7 @@ document.addEventListener('click',function(e){
   }
 },false);
 </script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="assets/vendor/flatpickr-4.6.13/flatpickr.min.js"></script>
 <script src="assets/booking.js"></script>
 
 <script src="assets/site.js"></script>
