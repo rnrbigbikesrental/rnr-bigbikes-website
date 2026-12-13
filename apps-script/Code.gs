@@ -57,6 +57,8 @@ const CFG = {
   },
   METHODS: ['GCash', 'BDO', 'UnionBank', 'GoTyme', 'EastWest', 'PayPal', 'Cash'],
   // Statuses that make a bike unavailable for those dates
+  // Minutes the bike needs between one return and the next pick-up (cleaning, checking, delivery)
+  GAP_MINUTES: 30,
   BLOCKING: ['APPROVED', 'PAID-RESERVATION', 'PAID-FULL', 'DOCS-OK', 'BOOKED', 'MAINTENANCE'],
   // Statuses where the customer may upload IDs
   UPLOAD_OPEN: ['APPROVED', 'PAID-RESERVATION', 'PAID-FULL', 'DOCS-OK', 'BOOKED']
@@ -531,7 +533,7 @@ function availability_() {
     to: r.Return.toISOString(),
     status: r.Status === 'MAINTENANCE' ? 'maintenance' : (r.Status === 'APPROVED' ? 'hold' : 'booked')
   }));
-  return { ok: true, updated: new Date().toISOString(), items: items };
+  return { ok: true, updated: new Date().toISOString(), gap: CFG.GAP_MINUTES || 0, items: items };
 }
 
 /* ======================================================================
@@ -774,9 +776,10 @@ function sameBike_(r, id, name) {
   id = String(id || '').toLowerCase(); name = String(name || '').toLowerCase();
   return (id && a && a === id) || (name && n && (n === name || n.indexOf(name) === 0 || name.indexOf(n) === 0));
 }
-function overlaps_(aStart, aEnd, bStart, bEnd) {
+function overlaps_(aStart, aEnd, bStart, bEnd) {   // a = existing booking, b = requested dates; includes the gap between rentals
   if (!(aStart instanceof Date) || !(aEnd instanceof Date)) return false;
-  return aStart < bEnd && bStart < aEnd;
+  const gap = (CFG.GAP_MINUTES || 0) * 60000;
+  return aStart.getTime() - gap < bEnd.getTime() && bStart.getTime() < aEnd.getTime() + gap;
 }
 function unique_(a) { return a.filter((x, i) => x && a.indexOf(x) === i); }
 

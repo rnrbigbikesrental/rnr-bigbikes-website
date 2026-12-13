@@ -123,6 +123,9 @@ Do this when Claude says a new version of the script is ready. The website addre
   before typing the full total. When you Mark paid, the voucher is marked `USED`.
 - **Make your own voucher:** add a row in **RNR Vouchers** — `Code` (e.g. RNR-VIP10), `Status` ACTIVE, `Percent`,
   `Email` and/or `Contact` of the customer, and `Expires` (optional). To cancel one, set `Status` to `CANCELLED`.
+- **30-minute gap between rentals:** a new pick-up must be at least 30 minutes after the previous return (time to clean,
+  check and deliver the bike). The website calendar and the booking check both follow it. To change it, edit
+  `GAP_MINUTES: 30` near the top of Code.gs → Save → Deploy a **New version**.
 
 ---
 

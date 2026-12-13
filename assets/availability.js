@@ -1,6 +1,7 @@
 /* RNR BIGBIKES — booked dates from the booking script (no customer details).
    Used by the booking form (grey dates in the calendar) and the calendar on each bike page. */
 var RNR_AVAIL = (function () {
+  var GAP_MIN = 30;   // minutes between one return and the next pick-up (the booking script sends its own setting)
   var items = null, waiting = [], loading = false;
 
   function load(cb) {
@@ -14,8 +15,12 @@ var RNR_AVAIL = (function () {
     fetch(api + "?a=availability")
       .then(function (r) { return r.json(); })
       .then(function (j) {
+        // Each booking also blocks the gap before pick-up and after return (cleaning, checking, delivery)
+        if (j && typeof j.gap === "number") GAP_MIN = j.gap;
+        var gap = GAP_MIN * 60000;
         done(((j && j.items) || []).map(function (x) {
-          return { bike: String(x.bike || ""), from: new Date(x.from), to: new Date(x.to), status: x.status };
+          var f = new Date(x.from), t = new Date(x.to);
+          return { bike: String(x.bike || ""), from: new Date(f.getTime() - gap), to: new Date(t.getTime() + gap), status: x.status };
         }).filter(function (x) { return !isNaN(x.from) && !isNaN(x.to); }));
       })
       .catch(function () { done([]); });
@@ -58,6 +63,7 @@ var RNR_AVAIL = (function () {
   function tm(d) { var x = php(d), h = x.getUTCHours(), m = x.getUTCMinutes(); return (h % 12 || 12) + (m ? ":" + (m < 10 ? "0" : "") + m : "") + " " + (h < 12 ? "AM" : "PM"); }
   function dt(d) { var x = php(d); return MON[x.getUTCMonth()] + " " + x.getUTCDate() + ", " + tm(d); }
   function dayName(date) { return MON[date.getMonth()] + " " + date.getDate(); }   // a calendar cell's date
+  function gapNote() { return GAP_MIN ? " (times include " + GAP_MIN + " minutes to prepare the bike between rentals)" : ""; }
   function rangeText(r) { return dt(r.from) + " → " + dt(r.to); }
 
   // Booked hours on a part-booked day, e.g. "booked until 2 PM" / "booked from 10 AM" / "booked 10 AM – 2 PM"
@@ -74,7 +80,7 @@ var RNR_AVAIL = (function () {
   function dayMessage(date, ranges) {
     var st = dayState(date, ranges);
     if (st === "full") return { cls: "full", text: "🟥 " + dayName(date) + " is fully booked for this bike. Please pick another date or another bike." };
-    if (st === "part") return { cls: "part", text: "🟧 " + dayName(date) + ": " + dayHours(date, ranges) + ". You can only book outside these hours — if your time overlaps, the request won't go through." };
+    if (st === "part") return { cls: "part", text: "🟧 " + dayName(date) + ": " + dayHours(date, ranges) + ". You can only book outside these hours" + gapNote() + " — if your time overlaps, the request won't go through." };
     return { cls: "free", text: "✅ " + dayName(date) + " is available." };
   }
 
@@ -123,5 +129,5 @@ var RNR_AVAIL = (function () {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderCals); else renderCals();
 
   return { load: load, forBike: forBike, dayState: dayState, clash: clash, clashes: clashes, ph: ph,
-           dayMessage: dayMessage, paintDay: paintDay, legend: legend, rangeText: rangeText };
+           dayMessage: dayMessage, gapNote: gapNote, paintDay: paintDay, legend: legend, rangeText: rangeText };
 })();

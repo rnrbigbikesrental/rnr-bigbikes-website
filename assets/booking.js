@@ -149,7 +149,7 @@
   function checkClash() {   // true = the picked dates overlap a booking of this bike
     var d = dates(), w = $("bkClash"), hits = d && bikeId() ? RNR_AVAIL.clashes(ranges, d[0], d[1]) : [];
     if (hits.length) $("bkClashText").innerHTML = "⛔ <b>Not available:</b> this bike is already booked <b>" +
-      hits.map(RNR_AVAIL.rangeText).join("</b> and <b>") + "</b>. Please change your pick-up / return time or choose another bike &mdash; the request can't be sent with these dates.";
+      hits.map(RNR_AVAIL.rangeText).join("</b> and <b>") + "</b>" + RNR_AVAIL.gapNote() + ". Please change your pick-up / return time or choose another bike &mdash; the request can't be sent with these dates.";
     w.style.display = hits.length ? "block" : "none";
     return hits.length > 0;
   }
