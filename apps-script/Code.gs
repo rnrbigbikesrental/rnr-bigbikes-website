@@ -77,8 +77,8 @@ const COLS = ['Ref', 'Created', 'Status', 'Name', 'Contact', 'Email', 'Address',
   'IDs redo', 'IDs extra'];
 const VCOLS = ['Code', 'Status', 'Percent', 'Name', 'Email', 'Contact', 'From ref', 'Issued', 'Expires', 'Used ref', 'Used at', 'Note'];
 // Google Calendar colours by status (5 yellow, 9 blue, 10 green, 8 grey)
-const CAL_COLOR = { 'APPROVED': '5', 'PAID-RESERVATION': '9', 'PAID-FULL': '10', 'DOCS-OK': '10', 'BOOKED': '10', 'MAINTENANCE': '8' };
-const CAL_LABEL = { 'APPROVED': 'waiting for payment', 'PAID-RESERVATION': 'reservation paid', 'PAID-FULL': 'paid in full', 'DOCS-OK': 'IDs OK', 'BOOKED': 'booked', 'MAINTENANCE': 'maintenance' };
+const CAL_COLOR = { 'APPROVED': '5', 'PAID-RESERVATION': '9', 'PAID-FULL': '10', 'DOCS-OK': '10', 'BOOKED': '10', 'MAINTENANCE': '8', 'DONE': '2' };
+const CAL_LABEL = { 'APPROVED': 'waiting for payment', 'PAID-RESERVATION': 'reservation paid', 'PAID-FULL': 'paid in full', 'DOCS-OK': 'IDs OK', 'BOOKED': 'booked', 'MAINTENANCE': 'maintenance', 'DONE': 'returned' };
 const PAID_STATUSES = ['PAID-RESERVATION', 'PAID-FULL', 'DOCS-OK', 'BOOKED', 'DONE'];
 
 /* ======================================================================
@@ -125,6 +125,7 @@ function setup() {
     CFG.BOOKINGS_SHEET, CFG.FEEDBACK_SHEET, props.getProperty('NEXT_REF'), invoiceNo_(Number(props.getProperty('NEXT_INVOICE'))),
     props.getProperty('TELEGRAM_BOT_TOKEN') && props.getProperty('TELEGRAM_CHAT_ID') ? 'ON' : 'OFF — add TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in Script properties');
   Logger.log('Google Calendar "%s" is ready — share it with your staff from Google Calendar (Settings → Share with specific people).', CFG.CALENDAR_NAME);
+  staffLink();
 }
 
 /** Run from the editor to check that email + Telegram alerts arrive. */
@@ -161,6 +162,7 @@ function doGet(e) {
   if (p.a === 'availability') return json_(availability_());
   if (p.a === 'upinfo') return json_(uploadInfo_(p.ref, p.k));
   if (p.a === 'voucher') return json_(checkVoucher_(p.code, p.email, p.contact, ''));
+  if (p.a === 'staff') return staffOk_(p.k) ? staffPage_(p.k) : page_('Link not valid', '<p>This staff link is not valid or was changed. Ask the owner for the new link.</p>');
   if (p.a === 'approve' || p.a === 'decline' || p.a === 'paid' || p.a === 'ids') {
     if (!verify_(p.a, p.ref, p.s)) return page_('Link not valid', '<p>This link is not valid. Please use the button from the latest RNR email.</p>');
     const b = findBooking_(p.ref);
@@ -635,7 +637,7 @@ function calendar_() {
 function syncCalendar() {
   const cal = calendar_(), old = Date.now() - 2 * 86400000;
   bookings_().forEach(b => {
-    const active = isBlocking_(b) && b.Pickup instanceof Date && b.Return instanceof Date;
+    const active = (isBlocking_(b) || b.Status === 'DONE') && b.Pickup instanceof Date && b.Return instanceof Date;   // returned rides stay on the calendar
     if (active && b.Return.getTime() < old) return;                       // past rides stay as they are
     const sig = active ? [b.Status, b.Bike, b.Pickup.getTime(), b.Return.getTime(), b.Name, b.Contact, b.Delivery, b.Address, b.Destination, b.IDs, b['Paid amount']].join('|') : '';
     if (sig === String(b['Cal sync'] || '')) return;                      // nothing changed
@@ -984,3 +986,330 @@ function page_(title, body) {
     '</script></body></html>';
   return HtmlService.createHtmlOutput(html).setTitle(title).addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
+
+/* ======================================================================
+ * Staff page — add whiteboard / phone / walk-in bookings, block a bike,
+ * cancel, change dates, mark returned. Private link: run staffLink() in the
+ * editor (setup logs it too). To stop an old link working, run newStaffLink().
+ * ==================================================================== */
+// Fallback bike list (the page also reads the website's assets/bikes.js, so new bikes appear by themselves)
+const BIKE_LIST = [
+  ['z1000', 'Kawasaki Z1000 (1043cc)'], ['zx6r', 'Kawasaki Ninja ZX-6R (636cc)'], ['zx4rr', 'Kawasaki Ninja ZX-4RR (399cc)'],
+  ['z650', 'Kawasaki Z650 (649cc)'], ['ninja400-krt', 'Kawasaki Ninja 400 (Black/Green KRT) (399cc)'],
+  ['ninja400-gold', 'Kawasaki Ninja 400 (Black/Gold) (399cc)'], ['eliminator450', 'Kawasaki Eliminator 450 (451cc)'],
+  ['versys1000', 'Kawasaki Versys 1000 SE (1043cc)'], ['cbr650r', 'Honda CBR650R (649cc)'], ['cb400', 'Honda CB400 Super Four (Revo) (399cc)'],
+  ['cb1300', 'Honda CB1300 Super Four (1284cc)'], ['venturi500', 'Bristol Venturi 500 (471cc)'], ['trk502x', 'Benelli TRK 502X (500cc)'],
+  ['450srs', 'CFMoto 450SR-S (449cc)'], ['r1250gs', 'BMW R1250GS Triple Black (1254cc)'], ['rninet', 'BMW R nineT (R9T 1200) (1170cc)'],
+  ['burgman400', 'Suzuki Burgman 400 (400cc)']];
+const STAFF_STATUSES = ['BOOKED', 'PAID-RESERVATION', 'PAID-FULL'];
+const STAFF_ACTIVE = ['REQUESTED', 'APPROVED', 'PAID-RESERVATION', 'PAID-FULL', 'DOCS-OK', 'BOOKED', 'MAINTENANCE'];
+
+function staffKey_() {
+  const props = PropertiesService.getScriptProperties();
+  let k = props.getProperty('STAFF_KEY');
+  if (!k) { k = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''); props.setProperty('STAFF_KEY', k); }
+  return k;
+}
+function staffOk_(k) {
+  const key = PropertiesService.getScriptProperties().getProperty('STAFF_KEY');
+  return !!key && String(k || '') === key;
+}
+function staffUrl_() { return ScriptApp.getService().getUrl() + '?a=staff&k=' + staffKey_(); }
+/** Run from the editor: shows the private Staff page link (bookmark it on staff phones). */
+function staffLink() { Logger.log('Staff page (keep private, share only with staff):\n%s', staffUrl_()); }
+/** Run from the editor: makes a NEW staff link — the old one stops working right away. */
+function newStaffLink() {
+  PropertiesService.getScriptProperties().deleteProperty('STAFF_KEY');
+  staffLink();
+}
+
+function bikes_() {
+  let list = [];
+  try {
+    const cache = CacheService.getScriptCache(), c = cache.get('bikes');
+    if (c) return JSON.parse(c);
+    const r = UrlFetchApp.fetch(siteUrl_() + '/assets/bikes.js', { muteHttpExceptions: true });
+    if (r.getResponseCode() === 200) {
+      const re = /id:"([^"]+)",\s*brand:"([^"]+)",\s*name:"([^"]+)",\s*ccNum:\d+,\s*ccLabel:"([^"]+)"/g, t = r.getContentText();
+      let m; while ((m = re.exec(t))) list.push([m[1], m[2] + ' ' + m[3] + ' (' + m[4] + ')']);
+    }
+    if (!list.length) list = BIKE_LIST;
+    cache.put('bikes', JSON.stringify(list), 21600);
+  } catch (e) { if (!list.length) list = BIKE_LIST; }
+  return list;
+}
+function staffWho_(who) { return clip_(who, 40) || 'staff'; }
+function stamp_() { return Utilities.formatDate(new Date(), CFG.TZ, 'MMM d, h:mm a'); }
+function addNote_(b, text) { return clip_((b['Staff notes'] ? String(b['Staff notes']) + '\n' : '') + text, 1000); }
+/** "2027-01-15" + "13:30" → Date (Philippine time) */
+function staffDT_(day, time) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) return null;
+  const t = /^\d{1,2}:\d{2}$/.test(String(time || '')) ? String(time) : '09:00';
+  return parseDT_(day + ' ' + t);
+}
+function clashesFor_(bikeId, bike, pickup, ret, exceptRef) {
+  return bookings_().filter(r => r.Ref !== exceptRef && isBlocking_(r) && sameBike_(r, bikeId, bike) && overlaps_(r.Pickup, r.Return, pickup, ret))
+    .map(r => (r.Ref || 'row ' + r._row) + ' · ' + (r.Status === 'MAINTENANCE' ? 'maintenance' : first_(r.Name)) + ' · ' + fmt_(r.Pickup) + ' → ' + fmt_(r.Return));
+}
+function staffRow_(b) {
+  const d = x => x instanceof Date ? Utilities.formatDate(x, CFG.TZ, 'yyyy-MM-dd') : '';
+  const t = x => x instanceof Date ? Utilities.formatDate(x, CFG.TZ, 'HH:mm') : '';
+  return { ref: String(b.Ref || ''), status: b.Status, label: CAL_LABEL[b.Status] || b.Status.toLowerCase(), bike: String(b.Bike || b.BikeId || ''),
+    name: String(b.Name || ''), contact: String(b.Contact || ''), email: String(b.Email || ''), pickup: fmt_(b.Pickup), ret: fmt_(b.Return),
+    pDay: d(b.Pickup), pTime: t(b.Pickup), rDay: d(b.Return), rTime: t(b.Return), start: b.Pickup instanceof Date ? b.Pickup.getTime() : 0,
+    delivery: String(b.Delivery || ''), address: String(b.Address || ''), notes: String(b.Notes || ''), staffNotes: String(b['Staff notes'] || ''),
+    paid: b['Paid amount'] ? peso_(b['Paid amount']) : '', source: String(b.Source || '') };
+}
+
+/** Staff page data: bikes + upcoming / ongoing bookings (anything not finished). */
+function staffData(k) {
+  if (!staffOk_(k)) throw new Error('Staff link not valid');
+  const from = Date.now() - 12 * 3600000;
+  const items = bookings_().filter(b => b.Ref && STAFF_ACTIVE.indexOf(b.Status) >= 0 && b.Return instanceof Date && b.Return.getTime() >= from)
+    .map(staffRow_).sort((a, b) => a.start - b.start);
+  return { bikes: bikes_(), items: items, gap: CFG.GAP_MINUTES || 0 };
+}
+
+/** Add a booking (or block a bike for maintenance). Returns {ok, ref} or {ok:false, clash:[...]} / {ok:false, error}. */
+function staffSave(k, d) {
+  if (!staffOk_(k)) throw new Error('Staff link not valid');
+  d = d || {};
+  const maint = d.status === 'MAINTENANCE';
+  const status = maint ? 'MAINTENANCE' : (STAFF_STATUSES.indexOf(d.status) >= 0 ? d.status : 'BOOKED');
+  const bike = bikes_().filter(x => x[0] === d.bike)[0];
+  if (!bike) return { ok: false, error: 'Please choose a bike.' };
+  const pickup = staffDT_(d.pDay, d.pTime), ret = staffDT_(d.rDay, d.rTime);
+  if (!pickup || !ret) return { ok: false, error: 'Please choose the dates.' };
+  if (ret <= pickup) return { ok: false, error: 'The return must be after the pick-up.' };
+  const name = clip_(d.name, 80);
+  if (!maint && !name) return { ok: false, error: 'Please type the customer name.' };
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  let row;
+  try {
+    const clash = clashesFor_(bike[0], bike[1], pickup, ret, '');
+    if (clash.length && !d.force) return { ok: false, clash: clash };
+    const who = staffWho_(d.who), paid = Number(String(d.paid || '').replace(/[^\d.]/g, '')) || 0;
+    const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(d.email || '').trim()) ? String(d.email).trim().slice(0, 120) : '';
+    row = {
+      'Ref': nextRef_(), 'Created': new Date(), 'Status': status, 'Name': maint ? 'Maintenance' : name,
+      'Contact': clip_(String(d.contact || '').replace(/[^\d+ ]/g, ''), 20), 'Email': maint ? '' : email,
+      'Bike': bike[1], 'BikeId': bike[0], 'Pickup': pickup, 'Return': ret, 'Days': Math.max(1, Math.ceil((ret - pickup) / 86400000)),
+      'Delivery': maint ? '' : clip_(d.delivery, 20), 'Address': maint ? '' : clip_(d.address, 300), 'Notes': clip_(d.notes, 1000),
+      'Source': 'Staff', 'Staff notes': 'Added by ' + who + ' on ' + stamp_() + (clash.length ? ' (saved over a clash)' : '')
+    };
+    if (paid > 0 && !maint) { row['Paid amount'] = paid; row['Paid type'] = status === 'PAID-FULL' ? 'FULL' : 'RESERVATION'; row['Paid via'] = clip_(d.via, 30) || 'Recorded by staff'; row['Paid at'] = new Date(); }
+    appendBooking_(row);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  syncCalendarSafe_();
+  alert_((maint ? '🔧 Bike blocked — ' : '📝 Booking added — ') + row.Ref,
+    row.Bike + '\n' + fmt_(pickup) + ' → ' + fmt_(ret) + (maint ? (row.Notes ? '\nReason: ' + row.Notes : '') : '\n' + row.Name + (row.Contact ? ' · ' + row.Contact : '') + '\nStatus: ' + (CAL_LABEL[status] || status)) +
+    '\nBy ' + staffWho_(d.who) + ' (Staff page)', []);
+  return { ok: true, ref: row.Ref };
+}
+
+/** Cancel: frees the dates, removes it from the calendar. Optionally emails the customer. */
+function staffCancel(k, ref, reason, refund, who, notify) {
+  if (!staffOk_(k)) throw new Error('Staff link not valid');
+  const b = findBooking_(ref);
+  if (!b || STAFF_ACTIVE.indexOf(b.Status) < 0) return { ok: false, error: 'This booking is not active anymore — refresh the list.' };
+  const maint = b.Status === 'MAINTENANCE';
+  reason = clip_(reason, 300);
+  const amt = Number(String(refund || '').replace(/[^\d.]/g, '')) || 0;
+  update_(b, { 'Status': 'CANCELLED', 'Staff notes': addNote_(b, 'Cancelled by ' + staffWho_(who) + ' on ' + stamp_() + (reason ? ': ' + reason : '') + (amt ? ' · refund ' + peso_(amt) : '')) });
+  syncCalendarSafe_();
+  alert_('❌ Cancelled — ' + b.Ref, b.Name + ' · ' + b.Bike + '\n' + fmt_(b.Pickup) + ' → ' + fmt_(b.Return) + (reason ? '\nReason: ' + reason : '') + (amt ? '\nRefund: ' + peso_(amt) : '') + '\nBy ' + staffWho_(who) + ' (Staff page)', []);
+  let mailed = false;
+  if (notify && b.Email && !maint) {
+    sendMail_(b.Email, 'Booking cancelled — ' + b.Ref,
+      '<p>Hi ' + esc_(first_(b.Name)) + ',</p><p>Your booking <b>' + esc_(b.Ref) + '</b> (' + esc_(b.Bike) + ', ' + fmt_(b.Pickup) + ') is now <b>cancelled</b>.</p>' +
+      (reason ? '<p>' + esc_(reason) + '</p>' : '') + (amt ? '<p>Refund: <b>' + peso_(amt) + '</b>. We\'ll message you once it\'s sent.</p>' : '') +
+      '<p>Questions? Message us anytime.</p>' + footer_());
+    mailed = true;
+  }
+  return { ok: true, mailed: mailed };
+}
+
+/** Change dates (reschedule / extend). Checks the new dates first unless force. */
+function staffMove(k, ref, pDay, pTime, rDay, rTime, who, force, notify) {
+  if (!staffOk_(k)) throw new Error('Staff link not valid');
+  const b = findBooking_(ref);
+  if (!b || STAFF_ACTIVE.indexOf(b.Status) < 0) return { ok: false, error: 'This booking is not active anymore — refresh the list.' };
+  const pickup = staffDT_(pDay, pTime), ret = staffDT_(rDay, rTime);
+  if (!pickup || !ret) return { ok: false, error: 'Please choose the dates.' };
+  if (ret <= pickup) return { ok: false, error: 'The return must be after the pick-up.' };
+  const maint = b.Status === 'MAINTENANCE', was = fmt_(b.Pickup) + ' → ' + fmt_(b.Return);
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const clash = clashesFor_(b.BikeId, b.Bike, pickup, ret, b.Ref);
+    if (clash.length && !force) return { ok: false, clash: clash };
+    update_(b, { 'Pickup': pickup, 'Return': ret, 'Days': Math.max(1, Math.ceil((ret - pickup) / 86400000)),
+      'Staff notes': addNote_(b, 'Dates changed by ' + staffWho_(who) + ' on ' + stamp_() + ' (was ' + was + ')') });
+  } finally { lock.releaseLock(); }
+  syncCalendarSafe_();
+  alert_('📅 Dates changed — ' + b.Ref, b.Name + ' · ' + b.Bike + '\nNow: ' + fmt_(pickup) + ' → ' + fmt_(ret) + '\nWas: ' + was + '\nBy ' + staffWho_(who) + ' (Staff page)', []);
+  let mailed = false;
+  if (notify && b.Email && !maint) {
+    sendMail_(b.Email, 'New dates for your booking — ' + b.Ref,
+      '<p>Hi ' + esc_(first_(b.Name)) + ',</p><p>Your booking <b>' + esc_(b.Ref) + '</b> (' + esc_(b.Bike) + ') now runs <b>' + fmt_(pickup) + '</b> to <b>' + fmt_(ret) + '</b>.</p>' +
+      '<p>Questions? Message us anytime.</p>' + footer_());
+    mailed = true;
+  }
+  return { ok: true, mailed: mailed };
+}
+
+/** Bike is back: marks the booking DONE so any remaining days are free again (it stays on the calendar). */
+function staffDone(k, ref, who) {
+  if (!staffOk_(k)) throw new Error('Staff link not valid');
+  const b = findBooking_(ref);
+  if (!b || STAFF_ACTIVE.indexOf(b.Status) < 0) return { ok: false, error: 'This booking is not active anymore — refresh the list.' };
+  const maint = b.Status === 'MAINTENANCE';
+  update_(b, { 'Status': maint ? 'CANCELLED' : 'DONE', 'Staff notes': addNote_(b, (maint ? 'Maintenance finished' : 'Returned') + ' — marked by ' + staffWho_(who) + ' on ' + stamp_()) });
+  syncCalendarSafe_();
+  alert_((maint ? '🔧 Bike available again — ' : '✅ Returned — ') + b.Ref, b.Bike + (maint ? '' : ' · ' + b.Name) + '\nBy ' + staffWho_(who) + ' (Staff page)', []);
+  return { ok: true };
+}
+
+function staffPage_(k) {
+  const html = STAFF_HTML.replace('__K__', JSON.stringify(String(k))).replace('__GAP__', String(CFG.GAP_MINUTES || 0));
+  return HtmlService.createHtmlOutput(html).setTitle('RNR Staff').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+const STAFF_HTML = String.raw`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RNR Staff</title><style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#0c0c0e;color:#f2f3f5;margin:0;font-size:16px}
+header{position:sticky;top:0;z-index:5;background:#121317;border-bottom:1px solid #2c2e38;padding:12px 14px}
+h1{font-size:20px;color:#1fd9ff;margin:0 0 8px}main{max-width:640px;margin:0 auto;padding:14px}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;padding:10px 6px;border-radius:9px;border:1px solid #2c2e38;background:#1c1d24;color:#cfd2da;font-size:14px;font-weight:bold;cursor:pointer}
+.tabs button.on{background:#1fd9ff;color:#06141a;border-color:#1fd9ff}
+.who{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px;color:#a6a9b4}.who input{flex:1;padding:7px 9px;margin:0}
+label{display:block;margin:12px 0 4px;color:#a6a9b4;font-size:14px}
+input,select,textarea{display:block;width:100%;font-size:16px;padding:11px;border-radius:8px;border:1px solid #2c2e38;background:#1c1d24;color:#fff;font-family:inherit}
+textarea{min-height:70px}.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.main{margin-top:18px;width:100%;padding:15px;font-size:17px;font-weight:bold;border:0;border-radius:10px;background:#1fd9ff;color:#06141a;cursor:pointer}
+button.warn{background:#ffb347}button.bad{background:#ff8a7d}button:disabled{opacity:.6}
+.card{border:1px solid #2c2e38;border-radius:12px;padding:12px 13px;margin:10px 0;background:#15161b}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.card b.bk{font-size:16px}.chip{font-size:11px;font-weight:bold;text-transform:uppercase;padding:3px 8px;border-radius:20px;white-space:nowrap;background:#2c2e38}
+.s-MAINTENANCE{background:#555a66}.s-APPROVED,.s-REQUESTED{background:#c9a400;color:#111}.s-PAID-RESERVATION{background:#3b6fd8}.s-PAID-FULL,.s-BOOKED,.s-DOCS-OK{background:#2e9d5b}
+.meta{color:#cfd2da;font-size:14px;margin-top:6px;line-height:1.45}.meta a{color:#1fd9ff}.small{color:#8d909b;font-size:12px;white-space:pre-wrap}
+.acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.acts button{flex:1;min-width:30%;padding:9px 6px;border-radius:8px;border:1px solid #2c2e38;background:#1c1d24;color:#fff;font-size:13px;font-weight:bold;cursor:pointer}
+.box{margin-top:10px;padding:10px;border-radius:10px;background:#1c1d24;border:1px solid #2c2e38}.box button.main{margin-top:10px;padding:12px;font-size:15px}
+.msg{margin:10px 0;padding:11px;border-radius:9px;background:#15161b;border:1px solid #2c2e38;font-size:14px;line-height:1.45}.msg.ok{border-color:#2e9d5b}.msg.err{border-color:#ff8a7d}
+.msg ul{margin:6px 0 0;padding-left:18px}.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}.day{margin:16px 0 4px;color:#1fd9ff;font-weight:bold;font-size:14px}
+.empty{color:#8d909b;text-align:center;padding:30px 0}.ck{display:flex;gap:8px;align-items:center;color:#cfd2da}.ck input{width:20px;height:20px;margin:0}
+</style></head><body>
+<header><h1>🏍️ RNR Staff</h1>
+<div class="tabs"><button data-tab="list" class="on">📋 Bookings</button><button data-tab="add">➕ Add</button><button data-tab="block">🔧 Block bike</button></div>
+<div class="who">Your name: <input id="who" maxlength="40" placeholder="e.g. Kiko"></div></header>
+<main>
+<div id="flash"></div>
+<section id="t-list">
+  <div class="filters"><select id="fBike"><option value="">All bikes</option></select><input id="fText" placeholder="Search name / ref"></div>
+  <div id="list"><p class="empty">Loading…</p></div>
+</section>
+<section id="t-add" hidden>
+  <label>Bike *</label><select id="aBike"></select>
+  <div class="row2"><div><label>Pick-up date *</label><input type="date" id="aPD"></div><div><label>Time</label><input type="time" id="aPT" value="09:00" step="1800"></div></div>
+  <div class="row2"><div><label>Return date *</label><input type="date" id="aRD"></div><div><label>Time</label><input type="time" id="aRT" value="09:00" step="1800"></div></div>
+  <label>Status</label><select id="aStatus"><option value="BOOKED">Booked (not paid yet / pay at pick-up)</option><option value="PAID-RESERVATION">Reservation paid</option><option value="PAID-FULL">Paid in full</option></select>
+  <label>Customer name *</label><input id="aName" autocapitalize="words">
+  <div class="row2"><div><label>Contact number</label><input id="aContact" type="tel" inputmode="tel"></div><div><label>Amount paid (₱)</label><input id="aPaid" inputmode="numeric" placeholder="0"></div></div>
+  <label>Email (optional — gets the after-ride email &amp; voucher)</label><input id="aEmail" type="email" autocapitalize="off">
+  <label>Delivery</label><select id="aDel"><option value="No">No — shop pick-up &amp; return</option><option value="Delivery">Delivery</option><option value="Pick-up">Pick-up (we collect)</option><option value="Both">Delivery &amp; pick-up</option></select>
+  <label>Address (if delivery)</label><input id="aAddr">
+  <label>Notes</label><textarea id="aNotes" placeholder="e.g. from whiteboard, 2 helmets, Tanay ride"></textarea>
+  <div id="aOut"></div>
+  <button class="main" id="aSave">Save booking</button>
+</section>
+<section id="t-block" hidden>
+  <p class="small">Blocks the bike on the website and calendar (repairs, personal use, etc.).</p>
+  <label>Bike *</label><select id="bBike"></select>
+  <div class="row2"><div><label>From *</label><input type="date" id="bPD"></div><div><label>Time</label><input type="time" id="bPT" value="09:00" step="1800"></div></div>
+  <div class="row2"><div><label>Until *</label><input type="date" id="bRD"></div><div><label>Time</label><input type="time" id="bRT" value="18:00" step="1800"></div></div>
+  <label>Reason</label><input id="bNotes" placeholder="e.g. change oil, tire replacement">
+  <div id="bOut"></div>
+  <button class="main" id="bSave">Block bike</button>
+</section>
+</main>
+<script>
+var K = __K__, GAP = __GAP__, DATA = { bikes: [], items: [] };
+function $(id){ return document.getElementById(id); }
+function el(tag, props, kids){ var e = document.createElement(tag); if (props) for (var p in props) { if (p === 'text') e.textContent = props[p]; else if (p === 'cls') e.className = props[p]; else e.setAttribute(p, props[p]); }
+  (kids || []).forEach(function(c){ if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); }); return e; }
+function who(){ return $('who').value.trim(); }
+try { $('who').value = localStorage.getItem('rnrStaff') || ''; } catch (e) {}
+$('who').addEventListener('change', function(){ try { localStorage.setItem('rnrStaff', who()); } catch (e) {} });
+function flash(text, ok){ var f = $('flash'); f.innerHTML = ''; if (!text) return; f.appendChild(el('div', { cls: 'msg ' + (ok ? 'ok' : 'err'), text: text })); window.scrollTo(0, 0); }
+function run(fn, args, done){ var r = google.script.run.withSuccessHandler(done).withFailureHandler(function(e){ done({ ok: false, error: e && e.message || String(e) }); }); r[fn].apply(r, args); }
+function today(){ var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+// tabs
+[].forEach.call(document.querySelectorAll('.tabs button'), function(b){ b.onclick = function(){ show(b.getAttribute('data-tab')); }; });
+function show(t){ [].forEach.call(document.querySelectorAll('.tabs button'), function(b){ b.classList.toggle('on', b.getAttribute('data-tab') === t); });
+  ['list', 'add', 'block'].forEach(function(x){ $('t-' + x).hidden = x !== t; }); flash(''); }
+// load
+function load(){ run('staffData', [K], function(d){ if (d && d.ok === false) { $('list').innerHTML = ''; $('list').appendChild(el('p', { cls: 'empty', text: 'Could not load: ' + d.error })); return; }
+  DATA = d; fillBikes(); render(); }); }
+function fillBikes(){ ['aBike', 'bBike', 'fBike'].forEach(function(id){ var s = $(id), keep = s.value; s.innerHTML = '';
+  s.appendChild(el('option', { value: '', text: id === 'fBike' ? 'All bikes' : '— Choose bike —' }));
+  DATA.bikes.forEach(function(b){ s.appendChild(el('option', { value: id === 'fBike' ? b[1] : b[0], text: b[1] })); }); s.value = keep; }); }
+$('fBike').onchange = render; $('fText').oninput = render;
+function render(){ var L = $('list'), fb = $('fBike').value, ft = $('fText').value.trim().toLowerCase(); L.innerHTML = '';
+  var items = DATA.items.filter(function(x){ return (!fb || x.bike === fb) && (!ft || (x.name + ' ' + x.ref + ' ' + x.contact).toLowerCase().indexOf(ft) >= 0); });
+  if (!items.length) { L.appendChild(el('p', { cls: 'empty', text: 'No upcoming bookings' + (fb || ft ? ' for this search.' : '.') })); return; }
+  var lastDay = '';
+  items.forEach(function(x){ var day = x.pickup.split(',').slice(0, 2).join(','); if (day !== lastDay) { L.appendChild(el('div', { cls: 'day', text: day })); lastDay = day; } L.appendChild(card(x)); }); }
+function card(x){
+  var maint = x.status === 'MAINTENANCE';
+  var c = el('div', { cls: 'card' }, [
+    el('div', { cls: 'top' }, [ el('div', null, [ el('b', { cls: 'bk', text: x.bike }), el('div', { cls: 'small', text: x.ref + (x.source ? ' · ' + x.source : '') }) ]), el('span', { cls: 'chip s-' + x.status, text: x.label }) ]),
+    el('div', { cls: 'meta' }, [ maint ? '🔧 Maintenance' + (x.notes ? ' — ' + x.notes : '') : el('span', null, [ '👤 ' + x.name + ' ', x.contact ? el('a', { href: 'tel:' + x.contact.replace(/[^\d+]/g, ''), text: '📞 ' + x.contact }) : null ]),
+      el('br'), '🟢 ' + x.pickup, el('br'), '🔴 ' + x.ret,
+      x.delivery && x.delivery !== 'No' ? el('div', { text: '🚚 ' + x.delivery + (x.address ? ' — ' + x.address : '') }) : null,
+      x.paid ? el('div', { text: '💰 Paid ' + x.paid }) : null,
+      !maint && x.notes ? el('div', { cls: 'small', text: '📝 ' + x.notes }) : null,
+      x.staffNotes ? el('div', { cls: 'small', text: x.staffNotes }) : null ])
+  ]);
+  var box = el('div'); var acts = el('div', { cls: 'acts' });
+  var bCancel = el('button', { text: maint ? '✖ Remove block' : '✖ Cancel' }), bMove = el('button', { text: '📅 Change dates' }), bDone = el('button', { text: maint ? '✅ Bike ready' : '✅ Returned' });
+  acts.appendChild(bMove); acts.appendChild(bDone); acts.appendChild(bCancel); c.appendChild(acts); c.appendChild(box);
+  bCancel.onclick = function(){ box.innerHTML = '';
+    if (maint) { if (confirm('Remove this maintenance block?')) doCancel(x, '', '', false, null); return; }
+    var why = el('input', { placeholder: 'Reason (e.g. customer cancelled, bad weather)' }), ref = el('input', { inputmode: 'numeric', placeholder: 'Refund amount ₱ (optional)' });
+    var mail = el('input', { type: 'checkbox' }); var go = el('button', { cls: 'main bad', text: 'Yes, cancel ' + x.ref });
+    box.appendChild(el('div', { cls: 'box' }, [ el('label', { text: 'Cancel this booking? The dates become free right away.' }), why, ref,
+      x.email ? el('label', { cls: 'ck' }, [ mail, 'Email the customer (' + x.email + ')' ]) : null, go ]));
+    go.onclick = function(){ go.disabled = true; doCancel(x, why.value, ref.value, mail.checked, go); }; };
+  bMove.onclick = function(){ box.innerHTML = '';
+    var pd = el('input', { type: 'date', value: x.pDay }), pt = el('input', { type: 'time', value: x.pTime, step: '1800' }), rd = el('input', { type: 'date', value: x.rDay }), rt = el('input', { type: 'time', value: x.rTime, step: '1800' });
+    var mail = el('input', { type: 'checkbox' }), out = el('div'), go = el('button', { cls: 'main', text: 'Save new dates' });
+    box.appendChild(el('div', { cls: 'box' }, [ el('label', { text: 'Pick-up' }), el('div', { cls: 'row2' }, [ pd, pt ]), el('label', { text: 'Return' }), el('div', { cls: 'row2' }, [ rd, rt ]),
+      x.email && !maint ? el('label', { cls: 'ck' }, [ mail, 'Email the customer the new dates' ]) : null, out, go ]));
+    var force = false;
+    go.onclick = function(){ go.disabled = true; run('staffMove', [K, x.ref, pd.value, pt.value, rd.value, rt.value, who(), force, mail.checked], function(r){ go.disabled = false;
+      if (r && r.ok) { flash('📅 New dates saved for ' + x.ref + (r.mailed ? ' — customer emailed.' : '.'), true); load(); return; }
+      if (r && r.clash) { force = true; go.textContent = 'Save anyway'; go.className = 'main warn'; clashMsg(out, r.clash); return; }
+      out.innerHTML = ''; out.appendChild(el('div', { cls: 'msg err', text: (r && r.error) || 'Could not save.' })); }); }; };
+  bDone.onclick = function(){ if (!confirm(maint ? 'Bike is ready — remove the block now?' : 'Mark ' + x.ref + ' as returned? Any remaining days become free.')) return;
+    bDone.disabled = true; run('staffDone', [K, x.ref, who()], function(r){ if (r && r.ok) { flash('✅ ' + x.ref + (maint ? ' — bike available again.' : ' marked returned.'), true); load(); } else { bDone.disabled = false; flash((r && r.error) || 'Could not save.'); } }); };
+  return c;
+}
+function doCancel(x, why, refund, mail, btn){ run('staffCancel', [K, x.ref, why, refund, who(), mail], function(r){
+  if (r && r.ok) { flash('✖ ' + x.ref + ' cancelled — dates are free again' + (r.mailed ? ', customer emailed.' : '.'), true); load(); }
+  else { if (btn) btn.disabled = false; flash((r && r.error) || 'Could not cancel.'); } }); }
+function clashMsg(out, list){ out.innerHTML = ''; var ul = el('ul'); list.forEach(function(t){ ul.appendChild(el('li', { text: t })); });
+  out.appendChild(el('div', { cls: 'msg err' }, [ el('b', { text: '⚠️ This bike is already booked' + (GAP ? ' (incl. ' + GAP + '-min gap)' : '') + ':' }), ul, el('div', { text: 'Change the dates, or tap "Save anyway" only if you are sure.' }) ])); }
+function saveForm(pfx, maint){ var btn = $(pfx + 'Save'), out = $(pfx + 'Out');
+  var d = { who: who(), bike: $(pfx + 'Bike').value, pDay: $(pfx + 'PD').value, pTime: $(pfx + 'PT').value, rDay: $(pfx + 'RD').value, rTime: $(pfx + 'RT').value, notes: $(pfx + 'Notes').value, force: btn.dataset.force === '1' };
+  if (maint) d.status = 'MAINTENANCE'; else { d.status = $('aStatus').value; d.name = $('aName').value; d.contact = $('aContact').value; d.email = $('aEmail').value; d.paid = $('aPaid').value; d.delivery = $('aDel').value; d.address = $('aAddr').value; }
+  btn.disabled = true; out.innerHTML = '';
+  run('staffSave', [K, d], function(r){ btn.disabled = false;
+    if (r && r.ok) { btn.dataset.force = ''; btn.className = 'main'; btn.textContent = maint ? 'Block bike' : 'Save booking';
+      ['Name', 'Contact', 'Email', 'Paid', 'Addr', 'Notes'].forEach(function(f){ var e = $(pfx + f); if (e) e.value = ''; });
+      flash((maint ? '🔧 Bike blocked — ' : '📝 Booking saved — ') + r.ref + '. It\'s on the website calendar and Google Calendar now.', true); show('list'); load(); return; }
+    if (r && r.clash) { btn.dataset.force = '1'; btn.className = 'main warn'; btn.textContent = 'Save anyway'; clashMsg(out, r.clash); return; }
+    out.appendChild(el('div', { cls: 'msg err', text: (r && r.error) || 'Could not save.' })); }); }
+['aBike', 'aPD', 'aPT', 'aRD', 'aRT', 'bBike', 'bPD', 'bPT', 'bRD', 'bRT'].forEach(function(id){ $(id).addEventListener('change', function(){ var p = id[0], b = $(p + 'Save'); b.dataset.force = ''; b.className = 'main'; b.textContent = p === 'b' ? 'Block bike' : 'Save booking'; $(p + 'Out').innerHTML = ''; }); });
+$('aSave').onclick = function(){ saveForm('a', false); }; $('bSave').onclick = function(){ saveForm('b', true); };
+['aPD', 'aRD', 'bPD', 'bRD'].forEach(function(id){ $(id).value = today(); });
+load();
+</script></body></html>`;

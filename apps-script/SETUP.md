@@ -131,13 +131,30 @@ Do this when Claude says a new version of the script is ready. The website addre
   **Ask to upload again**. The customer's upload page shows only those boxes; their good files stay in the Drive folder.
   Tick nothing (and leave "another file" empty) to ask for everything again. The Sheet keeps it in `IDs redo` / `IDs extra`.
 
+**Staff page (whiteboard, phone, Messenger and walk-in bookings)**
+- After **setup**, look at the log (View → Logs / Execution log): it shows the **Staff page link**. You can also run
+  **staffLink** anytime to see it again. Open it on each staff phone and **bookmark it / Add to Home Screen**.
+- Keep the link private — anyone with it can add or cancel bookings. If a staff member leaves, run **newStaffLink**:
+  a new link is made and the old one stops working right away (send the new link to your current staff).
+- **➕ Add:** pick the bike, dates and times, status (Booked / Reservation paid / Paid in full), customer name, number,
+  amount paid, delivery and notes. It warns you if the bike is already booked (including the 30-minute gap) — change
+  the dates, or tap **Save anyway** only if you're sure. The booking gets an `RNR-…` reference, shows on the website
+  calendar and the staff Google Calendar right away, and Telegram tells everyone who added it.
+- **🔧 Block bike:** for repairs or personal use. Tap **Bike ready** when it's done.
+- **📋 Bookings:** every upcoming booking (website and staff), by date. Buttons: **Change dates**, **Returned** (frees any
+  remaining days; it stays on the calendar as "returned"), **Cancel** (frees the dates, removes it from the calendar;
+  add the reason and refund, and optionally email the customer).
+- Cancelled bookings are **not deleted** — they stay in the Sheet as `CANCELLED` with the reason, so refunds, invoices
+  and voucher checks stay correct. Type your name at the top once; it's saved on that phone and recorded with every change.
+
 ---
 
 ### Everyday use
 - **New booking (email or Telegram)** → tap **Approve** (enter the full total) or **Decline**.
 - **Payment arrives** → tap **Mark paid** in the "waiting for payment" email or Telegram message → invoice goes out automatically.
-- **Messenger / phone / walk-in bookings, maintenance**: add a row in **RNR Bookings** with Bike, Pickup, Return and Status
-  `BOOKED` or `MAINTENANCE` (until the staff form is ready). Cancel by setting Status to `CANCELLED`.
+- **Messenger / phone / walk-in / whiteboard bookings, maintenance** → use the **Staff page** (➕ Add / 🔧 Block bike).
+  Cancel, change dates or mark returned from its **📋 Bookings** list. (Typing rows in the Sheet still works, but the
+  bike name must match the website exactly, e.g. `Kawasaki Z650 (649cc)`.)
 - Unpaid after 24 hours → released automatically, and both of you get an email.
 - **IDs uploaded** → tap **Review IDs** → **IDs OK** or **Ask to upload again**. The `IDs` column shows `UPLOADED`, `OK`, `REUPLOAD` or `DELETED`.
 
