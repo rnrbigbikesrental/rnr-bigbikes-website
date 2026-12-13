@@ -247,8 +247,8 @@ Netlify → Deploys → pick the last good deploy → **Publish deploy**. This r
   - `SITE_URL` was deleted after go-live (correct).
 - **Contact:**
   - The ☎ button opens a pop-up of all numbers.
-  - The 💬 button opens Messenger + Viber / WhatsApp / Telegram / Text / Call for each number.
-  - LINE was removed.
+  - The 💬 button opens Messenger + Viber / WhatsApp / Telegram / LINE / Text / Call for each number.
+  - LINE is included: it copies the number and opens LINE's Add friends screen, because LINE can't open a chat from a phone number.
   - The phone bottom bar was removed, except on the Help page (Call RNR + 911).
 - Branded and plain **QR codes** pointing to the site were made for print (kept by the owner, not in the repo).
 
