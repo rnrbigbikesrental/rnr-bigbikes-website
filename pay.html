@@ -23,7 +23,7 @@
     <nav>
       <a class="brand" href="index.html" style="text-decoration:none">
         <img class="logo-slot" src="assets/logo.jpg" alt="RnR Big Bikes Rental logo">
-        <div><b>RNR BIGBIKES</b><span>Rental &middot; Philippines</span></div>
+        <div><b>RNR BIGBIKES RENTAL</b><span class="jp" lang="ja">RNR大型バイクレンタル</span><span class="loc">Manila, Philippines | Osaka, Japan</span></div>
       </a>
       <div class="nav-links" id="navLinks">
         <a href="index.html">Home</a>
@@ -78,7 +78,7 @@
         <li>Pay within <b>24 hours</b> of confirmation, or the slot is released.</li>
         <li>The reservation fee is <b>deductible</b> from your total and <b>non-refundable</b>.</li>
         <li><b>One free reschedule</b>, subject to availability &mdash; the new date must be within <b>7 days</b> of your original date. Beyond 7 days, the payment is forfeited.</li>
-        <li>The <b>security deposit</b> is paid in person at pick-up (lower with a passport) and refunded on return.</li>
+        <li>The <b>security deposit</b> is paid in person at pick-up (lower with a valid Philippine passport, for local citizens) and refunded on return.</li>
         <li>PayPal payments include a <b>5% processing fee</b>.</li>
       </ul>
       <label class="pay-agree"><input type="checkbox" id="agree"> I have read and agree to the above and the <a href="policies.html" target="_blank" rel="noopener">Rental Policies</a>.</label>
@@ -108,7 +108,8 @@
           </div>
         </div>
         <div class="callout warn" style="margin-top:18px">
-          <p>🔒 <strong>Official accounts only.</strong> We only accept payment to the accounts on this page. If anyone asks you to pay to a different name or number, call <a href="tel:09949691188" style="color:var(--amber)">0994 969 1188</a> to verify first.</p>
+          <p>🔒 <strong>Official accounts only.</strong> We only accept payment to the accounts on this page. If anyone asks you to pay to a different name or number, call our numbers to verify first.</p>
+          <a class="btn outline sm" href="contact.html" target="_blank" rel="noopener" style="margin-top:10px">Contact Us</a>
         </div>
       </div>
     </div>
@@ -117,8 +118,11 @@
     <div class="pay-card">
       <div class="pay-step"><span>4</span> After You Pay</div>
       <p style="color:var(--bone);margin:0 0 14px">Send us a screenshot of your payment with your reference number. We'll confirm it and send your invoice, then a link to upload your requirements (2 valid IDs incl. driver's license + 1 recent proof of billing).</p>
-      <a class="btn fb" id="msgBtn" href="https://m.me/BestBigbikeRental" target="_blank" rel="noopener">I've Paid &mdash; Send Screenshot On Messenger</a>
-      <p class="form-note">Or text it to 0994 969 1188.</p>
+      <div class="pay-actions">
+        <a class="btn fb" id="msgBtn" href="https://m.me/134176836440338" target="_blank" rel="noopener">I've Paid &mdash; Send On Messenger</a>
+        <a class="btn wa" id="waBtn" href="https://wa.me/639949691188" target="_blank" rel="noopener">Send On WhatsApp</a>
+      </div>
+      <p class="form-note">Or send it by Viber / text to 0994 969 1188.</p>
     </div>
 
   </div>
@@ -144,9 +148,10 @@
 
 <div class="fab">
   <a class="call" href="tel:09949691188" title="Call">&#9742;</a>
-  <a class="msgr" href="https://m.me/BestBigbikeRental" target="_blank" rel="noopener" title="Messenger">&#128172;</a>
+  <a class="msgr" href="https://m.me/134176836440338" target="_blank" rel="noopener" title="Messenger">&#128172;</a>
 </div>
 
+<script src="assets/contacts.js"></script>
 <script>
 /* ===== Official payment channels =====
    To change an account: edit its line here and replace its QR image in assets/pay/.
@@ -210,7 +215,8 @@ var METHODS = [
       pp.style.display = 'none';
     }
     var text = 'Hi RNR! Payment sent' + (ref ? ' for Ref ' + ref : '') + ' via ' + cur.label + (a ? ' — ' + document.getElementById('pAmt').textContent : '') + '. Screenshot attached.';
-    document.getElementById('msgBtn').href = 'https://m.me/BestBigbikeRental?text=' + encodeURIComponent(text);
+    if (window.RNR_chatLinks) { var cl = RNR_chatLinks(text); document.getElementById('msgBtn').href = cl.messenger; document.getElementById('waBtn').href = cl.whatsapp; }
+    else document.getElementById('msgBtn').href = 'https://m.me/134176836440338?text=' + encodeURIComponent(text);
     [].forEach.call(document.querySelectorAll('.pay-tab'), function(t){ var on = t.dataset.id === cur.id; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); });
   }
 

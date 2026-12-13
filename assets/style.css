@@ -650,3 +650,61 @@
 .up-done p{color:var(--bone);margin:0 auto 18px;max-width:520px}
 @media(max-width:520px){.up-slot{grid-template-columns:76px minmax(0,1fr);gap:12px}.up-prev{width:76px;height:60px}}
 .policy-block[id]{scroll-margin-top:96px}
+
+/* ===== V2: header brand (3 lines) ===== */
+.brand > div{display:flex;flex-direction:column;gap:3px}
+.brand span{display:block;line-height:1.1}
+.brand .jp{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;letter-spacing:.14em;font-size:.66rem;font-weight:700;color:var(--bone);text-transform:none}
+.brand .loc{font-size:.58rem;letter-spacing:.16em}
+@media(max-width:520px){
+  .brand{gap:8px;min-width:0}
+  .brand > div{min-width:0}
+  .logo-slot{width:40px;height:40px;flex:none}
+  .brand b{font-size:1.05rem;white-space:nowrap}
+  .brand .jp{font-size:.56rem;letter-spacing:.06em;white-space:nowrap}
+  .brand .loc{font-size:.44rem;letter-spacing:.04em;white-space:nowrap}
+  .nav-cta{flex:none;gap:6px}
+  .nav-cta .btn{padding:9px 12px;font-size:.74rem;white-space:nowrap}
+}
+
+/* ===== V2: contact numbers & chat app buttons (assets/contacts.js) ===== */
+.app-row{display:flex;flex-wrap:wrap;gap:8px}
+.app-chip{display:inline-flex;align-items:center;justify-content:center;font-family:var(--cond);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.82rem;padding:8px 14px;border-radius:30px;color:#fff;background:#2a2c33;border:1px solid transparent;transition:transform .15s,filter .15s;text-decoration:none}
+.app-chip:hover{transform:translateY(-1px);filter:brightness(1.12)}
+.app-row.sm .app-chip{font-size:.72rem;padding:6px 10px}
+.app-chip.call{background:linear-gradient(135deg,var(--cyan-bright),var(--rev-deep));color:#021018}
+.app-chip.sms{background:transparent;border-color:var(--line);color:var(--bone)}
+.app-chip.whatsapp{background:#25d366;color:#06240f}
+.app-chip.viber{background:#7360f2}
+.app-chip.telegram{background:#229ed9}
+.app-chip.line{background:#06c755;color:#04230f}
+.app-chip.messenger{background:#0084ff}
+.btn.wa{background:#25d366;color:#06240f;box-shadow:none}
+.btn.wa:hover{filter:brightness(1.08)}
+
+.ct-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.ct-card{border:1px solid var(--line);border-radius:12px;padding:14px;background:rgba(255,255,255,.02)}
+.ct-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.ct-name{font-family:var(--cond);font-weight:700;letter-spacing:.14em;color:var(--cyan-bright)}
+.ct-num{font-family:var(--display);font-size:1.45rem;letter-spacing:.04em;color:var(--white)}
+.ct-note{font-size:.78rem;color:var(--amber);margin:-6px 0 10px}
+.ct-other{margin-top:14px;font-size:.88rem;color:var(--smoke)}
+.ct-other a{color:var(--bone)}
+.ct-other span{font-family:var(--cond);text-transform:uppercase;letter-spacing:.08em;font-size:.78rem}
+
+.quick-contacts{margin-top:22px}
+.qc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;text-align:left}
+.qc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:rgba(0,0,0,.25)}
+.qc-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.qc-top b{font-family:var(--cond);letter-spacing:.12em;color:var(--cyan-bright);font-size:.86rem}
+.qc-top a{font-family:var(--display);font-size:1.15rem;letter-spacing:.04em;color:var(--white)}
+
+.pay-q{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.pay-q-h{font-family:var(--cond);text-transform:uppercase;letter-spacing:.1em;font-weight:700;font-size:.9rem;margin-bottom:10px}
+.up-help{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+
+/* homepage "Coming Soon" bike card */
+.bike-card.soon .ph-img{background:radial-gradient(circle at 50% 45%,rgba(31,217,255,.14),transparent 60%),linear-gradient(135deg,#202228,#15161a)}
+.bike-card.soon .soon-logo{width:38%;border-radius:50%;opacity:.55}
+.bike-card.soon .soon-tag{position:absolute;top:10px;right:10px;background:var(--amber);color:#1a1200;font-family:var(--cond);font-weight:700;letter-spacing:.08em;font-size:.72rem;padding:4px 10px;border-radius:30px}
+@media(max-width:600px){.ct-grid{grid-template-columns:1fr}}

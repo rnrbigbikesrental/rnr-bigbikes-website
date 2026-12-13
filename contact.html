@@ -33,7 +33,7 @@
     <nav>
       <a class="brand" href="index.html" style="text-decoration:none">
         <img class="logo-slot" src="assets/logo.jpg" alt="RnR Big Bikes Rental logo">
-        <div><b>RNR BIGBIKES</b><span>Rental &middot; Philippines</span></div>
+        <div><b>RNR BIGBIKES RENTAL</b><span class="jp" lang="ja">RNR大型バイクレンタル</span><span class="loc">Manila, Philippines | Osaka, Japan</span></div>
       </a>
       <div class="nav-links" id="navLinks">
         <a href="index.html">Home</a>
@@ -67,7 +67,7 @@
         <span class="tag">Book Yours Now</span>
         <h2 class="section-title">Get In Touch</h2>
       </div>
-      <p>Direct message us or call any of the numbers below. Ubusan ng slot — book early!</p>
+      <p>Call, text or chat with any of our team below. Ready to book? The <a href="rates.html#booking" style="color:var(--cyan-bright)">online booking form</a> is the fastest way. Ubusan ng slot — book early!</p>
     </div>
     <div class="contact-grid">
       <div>
@@ -77,15 +77,15 @@
         </div>
 
         <div class="info-block">
-          <div class="k">Call or Text</div>
-          <div class="phones">
-            <a class="phone primary" href="tel:09949691188"><span class="ic">&#9742;</span> 0994 969 1188 &nbsp;<span style="font-family:var(--body);font-size:.7rem;color:var(--rev);font-weight:700">PRIORITY &middot; SHAI</span></a>
-            <a class="phone" href="tel:09064328085"><span class="ic">&#9742;</span> 0906 432 8085</a>
-            <a class="phone" href="tel:09301592731"><span class="ic">&#9742;</span> 0930 159 2731</a>
-            <a class="phone" href="tel:09074123556"><span class="ic">&#9742;</span> 0907 412 3556</a>
-            <a class="phone" href="tel:09938414708"><span class="ic">&#9742;</span> 0993 841 4708</a>
-            <a class="phone" href="tel:09928807304"><span class="ic">&#9742;</span> 0992 880 7304</a>
-            <a class="phone" href="tel:09566690912"><span class="ic">&#9742;</span> 0956 669 0912</a>
+          <div class="k">Call, Text or Chat</div>
+          <div data-rnr-contacts="list">
+            <div class="phones">
+              <a class="phone" href="tel:09074123556"><span class="ic">&#9742;</span> SHAI &middot; 0907 412 3556</a>
+              <a class="phone" href="tel:09949691188"><span class="ic">&#9742;</span> ALEX &middot; 0994 969 1188</a>
+              <a class="phone" href="tel:09301592731"><span class="ic">&#9742;</span> SHAI &middot; 0930 159 2731</a>
+              <a class="phone" href="tel:09265734667"><span class="ic">&#9742;</span> JESSIE &middot; 0926 573 4667</a>
+              <a class="phone" href="tel:09064328085"><span class="ic">&#9742;</span> KIKO &middot; 0906 432 8085</a>
+            </div>
           </div>
         </div>
 
@@ -97,12 +97,14 @@
         <div class="info-block">
           <div class="k">Follow &amp; Message</div>
           <div class="socials">
+            <a class="soc" href="https://m.me/134176836440338" target="_blank" rel="noopener">Messenger Chat</a>
             <a class="soc" href="https://www.facebook.com/BestBigbikeRental" target="_blank" rel="noopener">Facebook Page</a>
             <a class="soc" href="https://www.facebook.com/share/g/1Ad15FrSD5/" target="_blank" rel="noopener">Facebook Group</a>
             <a class="soc" href="https://www.tiktok.com/@rnrbigbikesrental" target="_blank" rel="noopener">TikTok</a>
             <a class="soc" href="https://www.instagram.com/rnrbigbikesrental" target="_blank" rel="noopener">Instagram</a>
             <a class="soc" href="https://www.youtube.com/@RNRBIGBIKES" target="_blank" rel="noopener">YouTube</a>
           </div>
+          <p class="form-note" data-rnr-msgr-note style="margin-top:10px"></p>
         </div>
       </div>
       <div>
@@ -139,9 +141,12 @@
         </div>
         <div class="form-actions">
           <button class="btn" type="button" onclick="submitContact()">Send Message</button>
-          <a class="btn fb" href="https://www.facebook.com/BestBigbikeRental?mibextid=ZbWKwL" target="_blank" rel="noopener">Message On Facebook</a>
         </div>
         <p class="form-note">This opens your email app with your message addressed to rnrbigbikesrental@gmail.com.</p>
+        <div class="pay-q" style="margin-top:18px">
+          <div class="pay-q-h">Prefer to chat? Message us on</div>
+          <div data-rnr-contacts="chat"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -169,13 +174,13 @@
 <!-- sticky mobile bar -->
 <div class="sticky-call">
   <a class="call" href="tel:09949691188">&#9742; Call To Book</a>
-  <a class="fb" href="https://www.facebook.com/BestBigbikeRental" target="_blank" rel="noopener">Message</a>
+  <a class="fb" href="https://m.me/134176836440338" target="_blank" rel="noopener">Message</a>
 </div>
 
 <!-- floating actions (desktop) -->
 <div class="fab">
   <a class="call" href="tel:09949691188" title="Call">&#9742;</a>
-  <a class="msgr" href="https://m.me/BestBigbikeRental" target="_blank" rel="noopener" title="Messenger">&#128172;</a>
+  <a class="msgr" href="https://m.me/134176836440338" target="_blank" rel="noopener" title="Messenger">&#128172;</a>
 </div>
 
 
@@ -215,5 +220,6 @@ document.addEventListener('click',function(e){
 </script>
 
 <script src="assets/site.js"></script>
+<script src="assets/contacts.js"></script>
 </body>
 </html>

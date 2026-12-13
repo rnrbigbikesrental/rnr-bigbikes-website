@@ -24,7 +24,7 @@
     <nav>
       <a class="brand" href="index.html" style="text-decoration:none">
         <img class="logo-slot" src="assets/logo.jpg" alt="RnR Big Bikes Rental logo">
-        <div><b>RNR BIGBIKES</b><span>Rental &middot; Philippines</span></div>
+        <div><b>RNR BIGBIKES RENTAL</b><span class="jp" lang="ja">RNR大型バイクレンタル</span><span class="loc">Manila, Philippines | Osaka, Japan</span></div>
       </a>
       <div class="nav-links" id="navLinks">
         <a href="index.html">Home</a>
@@ -78,7 +78,11 @@
         <label class="pay-agree"><input type="checkbox" id="agree"> I agree that RNR BIGBIKES RENTAL keeps these files privately to verify my identity for this rental, and deletes them 6 months after my rental ends, as explained in the <a href="privacy.html#id-upload" target="_blank" rel="noopener">Privacy Policy</a>.</label>
         <button class="btn" id="sendBtn" type="button" style="margin-top:18px;width:100%;border:0;cursor:pointer">Upload Securely</button>
         <p class="form-note" id="sendMsg" role="status" aria-live="polite"></p>
-        <p class="form-note">Please still bring the <b>original</b> IDs at pick-up. Problems uploading? Send the photos on <a href="https://m.me/BestBigbikeRental" target="_blank" rel="noopener" style="color:var(--rev)">Messenger</a> or text 0994 969 1188.</p>
+        <p class="form-note">Please still bring the <b>original</b> IDs at pick-up.</p>
+        <div class="up-help">
+          <p class="form-note" style="margin:0 0 8px"><b>Problems uploading?</b> Send your photos through WhatsApp, Viber or Telegram to <b>0994 969 1188</b> (please include your booking reference). You can also chat with us on Messenger.</p>
+          <div data-rnr-contacts="chat" data-apps="whatsapp,viber,telegram,messenger"></div>
+        </div>
       </div>
     </div>
 
@@ -258,5 +262,6 @@ var MAX_SIDE = 1800, PDF_MAX = 5 * 1048576;
     .catch(function(){ /* offline or slow: the form still works */ });
 })();
 </script>
+<script src="assets/contacts.js"></script>
 </body>
 </html>

@@ -1,0 +1,124 @@
+/* RNR BIGBIKES — contact numbers & chat links.
+   Edit this ONE file and every page updates (contact list, quick contacts, chat buttons).
+
+   apps: which buttons to show for that number
+     call, sms, whatsapp, viber, telegram, line
+   line: the person's LINE ID (LINE can't open a chat from a phone number).
+         The LINE button only appears once a LINE ID is filled in. */
+
+// Messenger chat — TEMPORARY page while the main page has technical difficulties.
+// To switch back later, change this one link (e.g. "https://m.me/BestBigbikeRental").
+var RNR_MSGR = "https://m.me/134176836440338";
+var RNR_MSGR_NOTE = "Our main Facebook page is having technical difficulties, so Messenger chats go to our temporary page for now.";
+
+var ALL_APPS = ["call", "sms", "whatsapp", "viber", "telegram", "line"];
+
+var RNR_CONTACTS = [
+  { name: "SHAI",   num: "09074123556", apps: ["call", "sms"], note: "Text & call only" },
+  { name: "ALEX",   num: "09949691188", apps: ALL_APPS, line: "" },
+  { name: "SHAI",   num: "09301592731", apps: ALL_APPS, line: "" },
+  { name: "JESSIE", num: "09265734667", apps: ALL_APPS, line: "" },
+  { name: "KIKO",   num: "09064328085", apps: ALL_APPS, line: "" }
+];
+
+// Other lines (call / text only) — shown on the Contact page.
+var RNR_OTHER_LINES = ["09938414708", "09928807304", "09566690912"];
+
+// Number used for "chat with us" buttons (payment questions, ID upload help, etc.)
+var RNR_MAIN = "09949691188";
+
+/* ---------------- no need to edit below ---------------- */
+(function () {
+  function pretty(n) { return n.replace(/^(\d{4})(\d{3})(\d{4})$/, "$1 $2 $3"); }
+  function intl(n) { return "63" + n.replace(/^0/, ""); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function contactFor(num) {
+    for (var i = 0; i < RNR_CONTACTS.length; i++) if (RNR_CONTACTS[i].num === num) return RNR_CONTACTS[i];
+    return { num: num, apps: ["call", "sms"] };
+  }
+
+  var LABEL = { call: "Call", sms: "Text", whatsapp: "WhatsApp", viber: "Viber", telegram: "Telegram", line: "LINE", messenger: "Messenger" };
+
+  // Build one app button. text = optional pre-filled message (WhatsApp / Messenger only)
+  function link(app, c, text) {
+    var n = c ? c.num : "", href;
+    switch (app) {
+      case "call": href = "tel:" + n; break;
+      case "sms": href = "sms:" + n; break;
+      case "whatsapp": href = "https://wa.me/" + intl(n) + (text ? "?text=" + encodeURIComponent(text) : ""); break;
+      case "viber": href = "viber://chat?number=%2B" + intl(n); break;
+      case "telegram": href = "https://t.me/+" + intl(n); break;
+      case "line": if (!c.line) return ""; href = "https://line.me/ti/p/~" + encodeURIComponent(c.line); break;
+      case "messenger": href = RNR_MSGR + (text ? "?text=" + encodeURIComponent(text) : ""); break;
+      default: return "";
+    }
+    var ext = /^https?:/.test(href) ? ' target="_blank" rel="noopener"' : "";
+    return '<a class="app-chip ' + app + '" href="' + esc(href) + '"' + ext + '>' + LABEL[app] + "</a>";
+  }
+
+  function chips(c, text) {
+    return c.apps.map(function (a) { return link(a, c, text); }).join("");
+  }
+
+  // Full contact cards (Contact page)
+  function renderList(el) {
+    var h = '<div class="ct-grid">' + RNR_CONTACTS.map(function (c) {
+      return '<div class="ct-card"><div class="ct-top"><span class="ct-name">' + esc(c.name) + '</span>' +
+        '<a class="ct-num" href="tel:' + c.num + '">' + pretty(c.num) + "</a></div>" +
+        (c.note ? '<div class="ct-note">' + esc(c.note) + "</div>" : "") +
+        '<div class="app-row">' + chips(c) + "</div></div>";
+    }).join("") + "</div>";
+    if (RNR_OTHER_LINES.length) {
+      h += '<div class="ct-other"><span>Other lines (call / text):</span> ' + RNR_OTHER_LINES.map(function (n) {
+        return '<a href="tel:' + n + '">' + pretty(n) + "</a>";
+      }).join(" &middot; ") + "</div>";
+    }
+    el.innerHTML = h;
+  }
+
+  // Compact quick view (Ready To Ride boxes)
+  function renderQuick(el) {
+    el.innerHTML = '<div class="qc-grid">' + RNR_CONTACTS.map(function (c) {
+      return '<div class="qc"><div class="qc-top"><b>' + esc(c.name) + '</b><a href="tel:' + c.num + '">' + pretty(c.num) + "</a></div>" +
+        '<div class="app-row sm">' + chips(c) + "</div></div>";
+    }).join("") + "</div>";
+  }
+
+  // Row of chat buttons for one number + Messenger
+  function renderChat(el) {
+    var c = contactFor(el.getAttribute("data-num") || RNR_MAIN);
+    var text = el.getAttribute("data-text") || "";
+    var want = (el.getAttribute("data-apps") || "messenger,whatsapp,viber,telegram,line,sms").split(",");
+    el.innerHTML = '<div class="app-row">' + want.map(function (a) {
+      a = a.trim();
+      if (a === "messenger") return link("messenger", c, text);
+      return c.apps.indexOf(a) >= 0 ? link(a, c, text) : "";
+    }).join("") + "</div>";
+  }
+
+  function run() {
+    // Point every Messenger link at the current chat page (keeps any ?text=)
+    var as = document.querySelectorAll('a[href*="m.me/"]');
+    for (var i = 0; i < as.length; i++) {
+      var q = as[i].getAttribute("href").split("?")[1];
+      as[i].setAttribute("href", RNR_MSGR + (q ? "?" + q : ""));
+    }
+    var els = document.querySelectorAll("[data-rnr-contacts]");
+    for (var j = 0; j < els.length; j++) {
+      var kind = els[j].getAttribute("data-rnr-contacts");
+      if (kind === "list") renderList(els[j]);
+      else if (kind === "quick") renderQuick(els[j]);
+      else if (kind === "chat") renderChat(els[j]);
+    }
+    var notes = document.querySelectorAll("[data-rnr-msgr-note]");
+    for (var k = 0; k < notes.length; k++) notes[k].textContent = RNR_MSGR_NOTE;
+  }
+
+  window.RNR_chatLinks = function (text) { // used by pages that build links in script (e.g. Pay page)
+    var c = contactFor(RNR_MAIN);
+    return { messenger: RNR_MSGR + (text ? "?text=" + encodeURIComponent(text) : ""), whatsapp: "https://wa.me/" + intl(c.num) + (text ? "?text=" + encodeURIComponent(text) : "") };
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);
+  else run();
+})();

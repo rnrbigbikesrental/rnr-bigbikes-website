@@ -46,7 +46,7 @@ const BIKES = [
     displacement:"399 cc", engine:"Liquid-cooled parallel-twin, DOHC, 8-valve",
     power:"≈ 45 hp @ 10,000 rpm", torque:"≈ 38 Nm @ 8,000 rpm",
     transmission:"6-speed manual", seat:"785 mm", weight:"≈ 168 kg (wet)", fuel:"14 L",
-    rates:[{label:"150 km / day", price:"2,999"},{label:"250 km / day", price:"3,500"}],
+    rates:[{label:"150 km / day", price:"2,499"},{label:"250 km / day", price:"3,500"}],
     blurb:"Full-fairing entry sport in black & green Kawasaki Racing Team livery — easy to ride, genuinely quick, beginner-friendly."
   },
   {
@@ -55,7 +55,7 @@ const BIKES = [
     displacement:"399 cc", engine:"Liquid-cooled parallel-twin, DOHC, 8-valve",
     power:"≈ 45 hp @ 10,000 rpm", torque:"≈ 38 Nm @ 8,000 rpm",
     transmission:"6-speed manual", seat:"785 mm", weight:"≈ 168 kg (wet)", fuel:"14 L",
-    rates:[{label:"150 km / day", price:"2,999"},{label:"250 km / day", price:"3,500"}],
+    rates:[{label:"150 km / day", price:"2,499"},{label:"250 km / day", price:"3,500"}],
     blurb:"The approachable Ninja 400 in a sharp black & gold scheme — sporty looks with easy, confidence-building manners."
   },
   {
