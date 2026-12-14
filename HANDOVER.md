@@ -1,6 +1,6 @@
 # RNR BIGBIKES RENTAL — Website Handover
 
-Last updated: **13 December 2026**
+Last updated: **14 December 2026**
 
 This document is for **whoever takes care of rnrbigbikesrental.com next**: a new developer, a new Claude Code account, or the owner. It covers:
 - what the site is made of
@@ -252,6 +252,17 @@ Netlify → Deploys → pick the last good deploy → **Publish deploy**. This r
   - The phone bottom bar was removed, except on the Help page (Call RNR + 911).
 - Branded and plain **QR codes** pointing to the site were made for print (kept by the owner, not in the repo).
 
+**Changes on 13–14 Dec 2026 (all live, `main` = `c2f5c65`):**
+- **Meta:** new Pixel `1192031119999458` plus full ad tracking (e5e9ce0). The Meta **domain verification** tag is in `index.html` (4d4bee4), and the owner verified the domain in Meta.
+- **Script deployed** (the owner pasted it and deployed a New version):
+  - Spam guard.
+  - "Came from" (ad source) in alerts.
+  - Email fix (c2f5c65): calmer payment-email wording, a visible link under every button, a plain-text copy of every email, and a "check Spam/Promotions" note in the request email and on the booking success box. Before this fix, Gmail put the payment email in Spam.
+- **SITE_URL:** the property had been re-added with a typo, so pay links pointed to a wrong domain. It was **deleted** on 14 Dec. Pay links now open correctly. **Never add `SITE_URL` on the live script.**
+- **Telegram:** alerts now go to a **new bot** in a **new group**. Only the Script properties changed. Check the to-do list for cleaning up the old bot and group.
+- **Meta ads:** a ₱60/day test started around 14 Dec, using the Traffic objective and landing page views. It lands on the **homepage** and uses the UTM parameters in section 8. Ad 1 is a video, Ad 2 is a fleet carousel. After 3 days, turn off the weaker ad. After 7 days, review the numbers.
+- **Staff training:** a Tagalog flow chart of the whole booking process (customer / automatic / staff steps, statuses, rules, troubleshooting) was made for the staff. It's kept by the owner, not in the repo.
+
 **Business rules decided by the owner** (the site, emails and policies follow these):
 - **Booking and payment:**
   - Request → owner confirms → customer pays within **24 hours**, otherwise the slot is released. Never ask for payment before confirmation.
@@ -271,7 +282,9 @@ Netlify → Deploys → pick the last good deploy → **Publish deploy**. This r
 ## 8. Next steps (to-do)
 
 **Owner (no coding):**
-- [ ] Paste the latest `Code.gs` (spam guard) into Apps Script and deploy a **New version** (section 4).
+- [ ] On the Staff page, **cancel the test bookings** RNR-1007, RNR-1008, RNR-1009 (Z1000, March 2027) and the ZX-6R 24–26 Dec test.
+- [ ] Check whether any real customer received a pay link with the wrong domain before 14 Dec. If so, resend them the correct link.
+- [ ] **Telegram cleanup:** in @BotFather, delete the **old** bot (`/deletebot`). Turn off "Allow Groups" for the new bot after it joins the group. Delete or clean up the old group (its old Approve buttons still work). Note the new bot and group in the private notes.
 - [ ] Enter the current **whiteboard bookings** on the Staff page, so the website shows those dates as taken.
 - [ ] Check `NEXT_INVOICE` = **8** in Script properties (the test used INV0007).
 - [ ] Optional: upload a **signature** image and set `SIGNATURE_FILE_ID`.
@@ -291,6 +304,62 @@ so bookings show which campaign and ad they came from.
 - [ ] When the main Facebook page works again: change `RNR_MSGR` in `contacts.js` and `messenger` in `Code.gs`.
 - [ ] Unverified, so kept off the Help page: the PNP text line and the HPG hotline. Big-bike rules for Skyway / NAIAX (the ride guides avoid them).
 - [ ] Optional: archive the **old** Apps Script deployment (`AKfycbw2zl…`) once nothing uses it (`RNR_SHEET_ENDPOINT` is only a fallback).
+
+### 8b. Client's new requests (14 Dec 2026): planned, NOT built yet
+
+The plan was explained to the owner, and nothing has been changed yet. Build them on a branch, one batch at a time, with a preview link.
+
+**Batch A: website**
+1. **Gear rental:** split the "Helmets / Jackets" box into **Helmet**, **Riding jacket** and **Gloves**.
+   - Prices per item per day: 1 day ₱500, 2 days ₱450, 3 days ₱400, 4–7 days ₱350 (`RNR_HELMET_RATES` in `bikes.js` and the matching line in `estimate_` in `Code.gs`).
+   - Renting a helmet comes with a **free balaclava** (show "✓ Free balaclava").
+   - Brand-new gear is pre-order and must be paid in advance.
+2. **Security deposit per bike:** show the deposit for the chosen bike on the booking form, the approve page and `pay.html`.
+   - 400–500cc: ₱10,000 (₱5,000 with a PH passport).
+   - 550cc and up: ₱15,000 (₱10,000 with a PH passport).
+   - The engine size comes from `ccNum` in `bikes.js`.
+3. **Fully booked → suggest bikes:** the form already shows "⛔ Not available" (`checkClash` in `assets/booking.js`). Under it, add "You can pick these motorcycles": a list of the bikes that are free on the same dates (from the availability feed), where one tap switches to that bike.
+4. **Contacts (`assets/contacts.js`):** the main WhatsApp / chat number (`RNR_MAIN`) becomes **Shai 0930 159 2731**, which already has every app. Add **WeChat**, which needs a WeChat ID or QR, because WeChat has no "chat by phone number" link.
+
+**Batch B: approval, Staff page and Telegram (`Code.gs`)**
+
+5. The approve page gets **separate Delivery fee and Pick-up fee** boxes instead of one, both typed by hand (traffic and tolls change the price). Save each in its own Sheet column.
+6. **💲 Edit charges** after approval, on the Staff page: add or change the delivery fee, pick-up fee or rate (e.g. a renter booked delivery only, then later wants pick-up). It recalculates the total, sends the customer an updated pay link for the balance, and alerts Telegram.
+7. **Rate per day override** on the approve page, per booking, pre-filled from `bikes.js`. When it changes, the note records "rate changed from ₱X to ₱Y by [name]".
+8. **"Who":** add a name picker (remembered on the phone) to Approve, Decline, Mark paid and Review IDs. The name is saved in Staff notes and shown in Telegram ("by Shai"). The Staff page's free-text name box becomes the same picker.
+9. **Cancel and Decline reasons:** a dropdown with:
+   - Customer changed plans
+   - Didn't pay within 24 hours
+   - Bike under repair/maintenance
+   - Bad weather
+   - Didn't meet requirements (IDs)
+   - Double booking
+   - **Other** (opens a text box)
+10. **ID upload alert did not reach Telegram:** `handleIds_` does call `alert_`, but `alert_` hides Telegram errors (it uses `muteHttpExceptions`). It probably happened around the bot/group switch. Fix: save the last Telegram error, e.g. in a Script property or the log, then test one upload on a test booking (warn the owner first).
+
+**Batch C: owner decision needed**
+
+11. **Apple Pay / Google Pay:** not possible with QR codes or PayPal.me. It needs a payment gateway:
+    - **PayMongo** supports Google Pay; its Apple Pay support is unconfirmed.
+    - **Maya Business** supports Apple Pay, which launched in the Philippines in Aug 2026.
+    - Both need business registration (DTI/BIR) and charge about 2–4% per payment.
+    - Bonus: payments could be marked paid automatically (gateway webhook to Apps Script).
+    - Suggested as a separate, later project.
+
+**Questions still waiting for the client's answer:**
+- Gloves price.
+- Are gear prices per item?
+- What is the price for 8 days or more?
+- Should pre-order gear be paid online?
+- The WeChat ID or QR.
+- The staff names for the picker.
+- Should the security deposit only be **shown**, or also be **payable online**?
+- When did the failed ID upload happen, and did the owner's "🪪 IDs uploaded" email arrive?
+
+**Legal note given to the owner (not legal advice):**
+- **Never hold a customer's passport.** Under RA 11983 a passport is government property, and only the DFA may confiscate it.
+- Embassy advisories also warn against using any ID as collateral, and the Data Privacy Act applies to customer IDs.
+- Safer practice, which the system already uses: customers upload ID photos, staff check the originals at pick-up and hand them back, and the cash security deposit is the guarantee. Ask a lawyer or DTI before holding any ID.
 
 **Photos:** use **real photos of the actual units** (side, front, rear, dashboard, 4–6 per bike, plate covered).
 AI-generated "same unit" photos can show wrong details (decals, mirrors, scratches). Customers may then feel misled when the real bike looks different.
@@ -338,12 +407,14 @@ If AI is used for backgrounds or edits, start from a real photo and keep the bik
 | No Telegram alerts | Run `testAlert`. Check `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` and that the bot is still in the group |
 | Customer emails stop | Gmail daily sending limit, or Google asked for permission again: run `setup` |
 | Calendar shows cancelled or double bookings | Run `cleanCalendar` |
-| Emails link to a preview site | The `SITE_URL` script property is set; delete it |
+| Emails link to a preview site or a misspelled domain | The `SITE_URL` script property is set; delete it |
+| Customer says no payment email | Ask them to check **Spam / Promotions**. The Staff page Cancel and Change dates only email the customer if "Email the customer" is ticked (it's unticked by default) |
+| Telegram alert missing but email arrived | `alert_` hides Telegram errors. Run a test that logs Telegram's reply, and check the bot is still in the group and the chat ID is the full number (e.g. `-100…`, not rounded) |
 | Website shows old prices in the approve page | The script caches `bikes.js` for up to 6 hours |
 | Site broken after a change | Netlify → Deploys → publish the last good deploy |
 
 **Offline script tests (developers):** the previous developer tested `Code.gs` with fake Google services (SpreadsheetApp, CalendarApp, PropertiesService, CacheService, LockService) run through `osascript -l JavaScript`.
-Those test files were **not** saved in the repo. Write new ones if you need them, and never run real bookings without warning the owner.
+The test files aren't in the repo. The owner keeps a copy in the private handover package (folder `offline-tests`, with a README). The last run had 216 passing and 0 failing. Never run real bookings without warning the owner.
 
 ---
 
@@ -357,7 +428,9 @@ You are taking over maintenance of rnrbigbikesrental.com for RNR BIGBIKES RENTAL
 
 Start by reading HANDOVER.md and apps-script/SETUP.md in this repo completely, then
 summarize back to me in simple words: how the site is hosted, how bookings work, and
-the open to-do list. Don't change anything yet.
+the open to-do list (section 8 and the client's requests in 8b). Don't change
+anything yet. If I also give you the "RNR-Handover" folder (kept in the RNR Google
+Drive), read its LATEST-NOTES.md and offline-tests/README.md too.
 
 Rules you must follow every time:
 1. Explain what you'll change in simple words BEFORE doing it, and wait for my OK.
