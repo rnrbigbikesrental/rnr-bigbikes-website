@@ -231,7 +231,9 @@ function handleBooking_(p) {
       '<p>Thanks for choosing RNR BIGBIKES RENTAL! We received your request <b>' + ref + '</b> for <b>' + esc_(bike || 'a big bike') +
       '</b>, ' + fmt_(pickup) + ' to ' + fmt_(ret) + '.</p>' +
       (voucher ? '<p>🎟️ Voucher <b>' + esc_(voucher) + '</b> is noted — the discount will be in your quote.</p>' : '') +
-      '<p><b>Please don\'t pay yet.</b> We\'ll check the bike and confirm your slot shortly. Once confirmed, you\'ll get a secure payment link and have ' + CFG.HOLD_HOURS + ' hours to pay.</p>' +
+      '<p><b>Please don\'t pay yet.</b> We\'ll check the bike and confirm your slot shortly. Once confirmed, you\'ll get a second email with your payment details and have ' + CFG.HOLD_HOURS + ' hours to pay.</p>' +
+      '<p>📬 <b>Watch for our next email</b> from ' + CFG.BUSINESS.email + '. If it isn\'t in your Inbox, please check <b>Spam</b> or <b>Promotions</b> and mark it "Not spam". ' +
+      'Adding us to your contacts helps too.</p>' +
       footer_());
     return { ok: true, available: true, ref: ref };
   } finally {
@@ -342,13 +344,14 @@ function approveBooking(ref, sig, full, res) {
   const payBy = new Date(Date.now() + CFG.HOLD_HOURS * 3600000);
   update_(b, { 'Status': 'APPROVED', 'Reservation': resN, 'Full total': fullN || '', 'Approved at': new Date(), 'Pay by': payBy });
   const link = payLink_(b, resN, fullN);
-  if (b.Email) sendMail_(b.Email, 'Confirmed! Secure your slot — ' + b.Ref,
+  // Calm wording + a visible link: "Secure your slot" / "secure payment page" buttons made Gmail file this as spam.
+  if (b.Email) sendMail_(b.Email, 'Your RNR booking ' + b.Ref + ' is confirmed',
     '<p>Hi ' + esc_(first_(b.Name)) + ',</p>' +
-    '<p>Good news — your <b>' + esc_(b.Bike) + '</b> is available for ' + fmt_(b.Pickup) + ' to ' + fmt_(b.Return) + '.</p>' +
-    '<p>Please pay within <b>' + CFG.HOLD_HOURS + ' hours (until ' + fmt_(payBy) + ')</b> to lock your slot. After that, it is released to other riders.</p>' +
-    '<p style="margin:22px 0"><a href="' + link + '" style="background:#1fd9ff;color:#0c0c0e;padding:14px 22px;border-radius:8px;text-decoration:none;font-weight:bold">Open secure payment page</a></p>' +
-    '<p>Reservation: <b>' + peso_(resN) + '</b>' + (fullN ? ' &middot; Full payment: <b>' + peso_(fullN) + '</b>' : '') + '</p>' +
-    '<p>Only pay to the accounts on that page. Unsure? Call ' + CFG.BUSINESS.phone + '.</p>' + footer_());
+    '<p>Good news — your <b>' + esc_(b.Bike) + '</b> is available for ' + fmt_(b.Pickup) + ' to ' + fmt_(b.Return) + ', and we are holding it for you.</p>' +
+    '<p>Please settle the reservation within <b>' + CFG.HOLD_HOURS + ' hours (until ' + fmt_(payBy) + ')</b> to keep this slot. After that, it opens up to other riders.</p>' +
+    '<p>Reservation: <b>' + peso_(resN) + '</b>' + (fullN ? ' &middot; Full amount: <b>' + peso_(fullN) + '</b>' : '') + '</p>' +
+    button_('View booking &amp; payment details', link) + linkLine_(link) +
+    '<p>Please pay only to the accounts shown on that page. Questions? Call or text ' + CFG.BUSINESS.phone + '.</p>' + footer_());
   sendMail_(CFG.OWNER_EMAIL, 'Approved ' + b.Ref + ' — waiting for payment',
     '<p>Payment link sent to ' + esc_(b.Email || '(no email — send the link below by Messenger)') + '.</p>' +
     '<p>Pay link: <a href="' + link + '">' + link + '</a></p>' +
@@ -408,7 +411,7 @@ function markPaid(ref, sig, type, amount, via) {
     (needIds ?
       '<p><b>Next step — upload your requirements:</b> 2 valid IDs (one must be your driver\'s license) and 1 recent proof of billing. ' +
       'Foreign riders: passport + driver\'s license or IDP + hotel/Airbnb booking.</p>' +
-      button_('🪪 Upload your IDs securely', uploadLink_(b)) +
+      button_('🪪 Upload your IDs', uploadLink_(b)) + linkLine_(uploadLink_(b)) +
       '<p style="color:#777;font-size:13px">Only our team can see your files, and they are deleted ' + CFG.ID_KEEP_MONTHS + ' months after your rental.</p>' : '') +
     '<p>Bring the original IDs at pick-up. The refundable security deposit is paid at pick-up.</p>' +
     '<p>Need to reschedule? One free reschedule, subject to availability, within 7 days of your original date. Beyond 7 days, the payment is forfeited.</p>' +
@@ -544,7 +547,7 @@ function idsAgain(ref, sig, reason, slots, extra) {
     '<p>Hi ' + esc_(first_(b.Name)) + ',</p><p>We need ' + (redo.length ? 'the following for <b>' + esc_(b.Ref) + '</b>:</p><ul>' +
       need.map(x => '<li><b>' + esc_(x) + '</b></li>').join('') + '</ul><p>Your other documents are saved — no need to send them again.' :
       'a clearer copy of your documents for <b>' + esc_(b.Ref) + '</b>.') +
-    (reason ? '</p><p>Note from us: <b>' + esc_(reason) + '</b>' : '') + '</p>' + button_('🪪 Upload now', link) + footer_());
+    (reason ? '</p><p>Note from us: <b>' + esc_(reason) + '</b>' : '') + '</p>' + button_('🪪 Upload now', link) + linkLine_(link) + footer_());
   return 'Asked to upload again: ' + esc_(need.join(', ')) + '.' + (b.Email ? ' The customer was emailed.' : ' No customer email — send this link on Messenger:') +
     '<br><br><a href="' + link + '">' + link + '</a>';
 }
@@ -986,9 +989,27 @@ function img_(url) {
 }
 
 function sendMail_(to, subject, html, attachments) {
-  const opt = { to: to, subject: subject, htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#222">' + html + '</div>', name: CFG.BUSINESS.name, replyTo: CFG.BUSINESS.email };
+  // body = plain-text copy of the same email: HTML-only emails look more like spam to Gmail.
+  const opt = { to: to, subject: subject, body: plainText_(html), htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#222">' + html + '</div>', name: CFG.BUSINESS.name, replyTo: CFG.BUSINESS.email };
   if (attachments) opt.attachments = attachments;
   MailApp.sendEmail(opt);
+}
+/** Email HTML → readable plain text (links become "text: url"). */
+function plainText_(html) {
+  return String(html || '')
+    .replace(/<a\s[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (m, url, txt) => {
+      const t = txt.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim(), u = url.replace(/&amp;/g, '&');
+      return !t || t === url || t === u || t === u.replace(/^https?:\/\//, '') ? u : t + ': ' + u;
+    })
+    .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|h\d|ul|table)>/gi, '\n\n').replace(/<li[^>]*>/gi, '• ').replace(/<\/(li|th)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&middot;/g, '·').replace(/&mdash;/g, '—').replace(/&times;/g, '×')
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+/** Small line under a customer button that shows where the link goes (hidden links look like phishing). */
+function linkLine_(url) {
+  return '<p style="color:#555;font-size:13px;word-break:break-all">Or open this link: <a href="' + url + '">' + esc_(url) + '</a></p>';
 }
 function button_(label, url, bg) {
   return '<p style="margin:14px 0"><a href="' + url + '" style="background:' + (bg || '#1fd9ff') + ';color:#0c0c0e;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">' + label + '</a></p>';
