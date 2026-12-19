@@ -242,13 +242,20 @@
           <div class="phone-row"><select id="bkSocialType" aria-label="Social media"><option>Facebook</option><option>Instagram</option><option>TikTok</option><option>X (Twitter)</option><option>LinkedIn</option><option>Threads</option><option>Other</option></select><input id="bkSocial" type="text" placeholder="Profile link or @username" autocapitalize="off" spellcheck="false"></div></div>
         <div class="hp-field" aria-hidden="true"><label for="bkWebsite">Leave this box empty</label><input id="bkWebsite" name="hp_url" type="text" tabindex="-1" autocomplete="off"></div>
         <div class="field full"><label for="bkBike">Motorcycle Of Choice *</label><select id="bkBike"><option value="">— Select a bike —</option></select>
-          <div class="fld-hint">📅 Once you pick a bike, the calendar shows its days in colour: <b class="c-free">green</b> = available, <b class="c-part">orange</b> = booked for part of the day, <b class="c-full">red</b> = fully booked.</div></div>
+          <div class="fld-hint">📅 Once you pick a bike, the calendar shows its days in colour: <b class="c-free">green</b> = available, <b class="c-part">orange</b> = booked for part of the day, <b class="c-full">red</b> = fully booked.</div>
+          <div class="fld-hint dep-note" id="bkDeposit"></div></div>
         <div class="field"><label for="bkPick">Pick-Up Date / Time *</label><input id="bkPick" type="text" placeholder="Tap to pick a date &amp; time" readonly></div>
         <div class="field"><label for="bkReturn">Return Date / Time *</label><input id="bkReturn" type="text" placeholder="Tap to pick a date &amp; time" readonly></div>
         <div class="field full avail-status" id="bkDayNote" style="display:none;margin:0"></div>
-        <div class="field full callout warn" id="bkClash" style="display:none;margin:0"><p id="bkClashText"></p></div>
-        <div class="field"><label for="bkDays">Number Of Days <span class="lbl-note">(auto)</span></label><input id="bkDays" type="text" readonly tabindex="-1" placeholder="Fills in from your dates"><div class="fld-hint" id="bkDaysNote"></div></div>
-        <div class="field"><label for="bkHelmets">Helmets / Riding Jackets To Rent <span class="lbl-note">(total, if any)</span></label><input id="bkHelmets" type="number" min="0" max="6" inputmode="numeric" placeholder="0"></div>
+        <div class="field full callout warn" id="bkClash" style="display:none;margin:0"><p id="bkClashText"></p><div class="clash-alts" id="bkClashAlts"></div></div>
+        <div class="field full"><label for="bkDays">Number Of Days <span class="lbl-note">(auto)</span></label><input id="bkDays" type="text" readonly tabindex="-1" placeholder="Fills in from your dates"><div class="fld-hint" id="bkDaysNote"></div></div>
+        <div class="field full"><label>Riding Gear To Rent <span class="lbl-note">(brand new &middot; optional)</span></label>
+          <div class="gear-row">
+            <div class="gear"><span>🪖 Helmet</span><input id="bkHelmets" type="number" min="0" max="6" inputmode="numeric" placeholder="0" aria-label="Helmets to rent"></div>
+            <div class="gear"><span>🧥 Riding Jacket</span><input id="bkJackets" type="number" min="0" max="6" inputmode="numeric" placeholder="0" aria-label="Riding jackets to rent"></div>
+            <div class="gear"><span>🧤 Gloves</span><input id="bkGloves" type="number" min="0" max="6" inputmode="numeric" placeholder="0" aria-label="Gloves to rent"></div>
+          </div>
+          <div class="fld-hint">Helmet or jacket, per item: <b>₱500</b> (1 day) &middot; <b>₱450/day</b> (2 days) &middot; <b>₱400/day</b> (3 days) &middot; <b>₱350/day</b> (4–7 days) &middot; <b>₱300/day</b> (8+ days). Gloves: price on request.<br><span class="gear-free">✓ Free balaclava with every helmet.</span> Brand-new gear is <b>pre-order</b> &mdash; paid in advance together with your reservation.</div></div>
         <div class="field full"><label>Destination/s <span class="lbl-note">(pick one or more)</span></label>
           <div class="dest-pick">
             <button type="button" class="dest-btn" id="bkDestBtn" aria-expanded="false" aria-controls="bkDestPanel">Select destination/s ▾</button>
@@ -293,7 +300,7 @@
           <div class="phone-row"><input id="bkVoucher" type="text" placeholder="e.g. RNR-7KQ2" autocapitalize="characters" spellcheck="false"><button type="button" class="btn outline sm" id="bkVoucherBtn">Apply</button></div>
           <div class="fld-hint" id="bkVoucherMsg" role="status"></div></div>
         <div class="field full est-box" id="bkEstimate" hidden></div>
-        <div class="field full"><label for="bkNotes">Notes / Questions</label><textarea id="bkNotes" placeholder="Anything else we should know? Need a riding jacket or other gear (like gloves)? Tell us here and we'll offer choices."></textarea></div>
+        <div class="field full"><label for="bkNotes">Notes / Questions</label><textarea id="bkNotes" placeholder="Anything else we should know? Questions about the bike, the route or the gear? Tell us here."></textarea></div>
       </div>
 
       <div class="quote-box">
@@ -301,7 +308,8 @@
         <ul>
           <li><span>Reservation Fee</span><span>₱1,000 / day — deductible from total</span></li>
           <li><span>Rental Fee</span><span>per unit &amp; no. of days</span></li>
-          <li><span>Security Deposit</span><span>refundable on return</span></li>
+          <li><span>Security Deposit</span><span>₱10,000–₱15,000 by engine size &middot; paid at pick-up, refundable</span></li>
+          <li><span>Riding Gear (if any)</span><span>paid in advance with your reservation</span></li>
           <li><span>Delivery Fee (if any)</span><span>computed by distance</span></li>
           <li><span>Pick-Up Fee (if any)</span><span>computed by distance</span></li>
           <li><span>Voucher (if any)</span><span>e.g. 30% off the rental fee</span></li>

@@ -116,7 +116,12 @@ The code there must match `apps-script/Code.gs` in the repo. The full guide for 
    - ID files go to Drive `RNR Customer IDs`, are reviewed by the owner, and are **trashed 6 months after the return date**.
 6. **Every day at 10 AM:** "How was your ride?" emails go out. First-time customers get a one-time **30% voucher**.
 7. The script keeps the **RNR Bookings** Google Calendar in sync and gives the website the booked dates (no customer details).
-8. The **Staff page** (private link) handles phone, Messenger, walk-in and whiteboard bookings, and bike blocks for repairs.
+8. The **Staff page** (private link, always the `/exec` address, never `/dev`) has tabs **📋 Upcoming / 🏍️ In use / 🕘 History / ➕ Add booking / 🔧 Block bike**.
+   - Staff pick their name (**Shai, Jessie, Francis**) once; every action is saved as "by <name>" in Staff notes and in Telegram.
+   - Buttons by status: Approve / Decline, Mark paid, 💰 Fully paid, 🏍️ Release (bike goes out, deposit received), ✅ Returned (deposit returned), 💲 Edit charges, 📅 Change dates, ✖ Cancel (with reason), 🪪 IDs, 🖨️ ID copy.
+   - History shows Returned / Cancelled / Declined / Expired from the last 60 days, 30 at a time, with search (any date) and a bike filter.
+   - Telegram warns when an in-use bike is more than 1 hour late.
+9. **🖨️ ID copy:** when a customer uploads IDs, the script makes a printable A4 PDF (booking details + the IDs at card size + signature lines) in the customer's ID folder. The email and Telegram alerts have a "Print ID copy" button.
 
 **Sheet tabs:**
 - `RNR Bookings` (one row per booking)
@@ -125,7 +130,7 @@ The code there must match `apps-script/Code.gs` in the repo. The full guide for 
 - the old tabs from before the new system (kept untouched as history)
 
 **Statuses:**
-- Main flow: `REQUESTED` → `APPROVED` → `PAID-RESERVATION` / `PAID-FULL` → `DONE`
+- Main flow: `REQUESTED` → `APPROVED` → `PAID-RESERVATION` / `PAID-FULL` → `IN-USE` (bike released) → `DONE` (returned)
 - Others: `DECLINED`, `EXPIRED`, `CANCELLED`, `BOOKED` (offline booking), `MAINTENANCE`
 - Cancelled rows are kept, never deleted.
 
@@ -141,6 +146,9 @@ The code there must match `apps-script/Code.gs` in the repo. The full guide for 
 | `SEMAPHORE_API_KEY`, `SMS_TO` | Optional SMS alerts (not set) |
 | `SHEET_ID` | Optional; only needed if the script is ever moved out of the Sheet |
 | `SITE_URL` | Only while testing on a preview. **Must be empty/deleted on the live site** |
+| `STAFF_NAMES` | Optional: the names in the "Who are you?" picker, e.g. `Shai, Jessie, Francis`. Without it the list in `CFG.STAFF_NAMES` is used |
+| `WEBAPP_URL` | Optional: only if the `/exec` address ever changes. Without it `CFG.WEBAPP_URL` is used (links must never point to `/dev`) |
+| `TELEGRAM_LAST_ERROR` | Written by the script when a Telegram alert fails. Read it with `testTelegram` |
 
 **Automatic triggers** (made by `setup`):
 - `releaseExpired`: every hour
@@ -153,6 +161,7 @@ The code there must match `apps-script/Code.gs` in the repo. The full guide for 
 |---|---|
 | `setup` | Run after every paste of new code |
 | `testAlert` | Sends a test alert to Telegram and email |
+| `testTelegram` | Sends one Telegram test and logs the last saved Telegram problem |
 | `staffLink` | Shows the Staff page link in the log |
 | `newStaffLink` | Makes a new Staff page link; the old one stops working. Use it when a staff member leaves |
 | `cleanCalendar` | Fixes doubled or cancelled events |
@@ -217,7 +226,9 @@ Netlify → Deploys → pick the last good deploy → **Publish deploy**. This r
   - `Percent`
   - `Email` and/or `Contact`
   - `Expires`
-- **A staff member leaves:** run `newStaffLink`, send the new link to the remaining staff, and remove them from the Telegram group.
+- **A staff member leaves or joins:** update the name list (Script property `STAFF_NAMES`, or `CFG.STAFF_NAMES` in `Code.gs`). If someone leaves, also run `newStaffLink`, send the new link to the remaining staff, and remove them from the Telegram group.
+- **Change gear prices:** `rnrGearRate` in `assets/bikes.js`, `gearRate_` in `Code.gs` and the table in `policies.html` §6.
+- **Change deposits:** `rnrDeposit` in `assets/bikes.js` and `deposit_` in `Code.gs` (both use the bike's `ccNum`), plus `policies.html`.
 - **New payment method or QR:** replace the image in `assets/pay/`. A new method also needs editing `pay.html`, `policies.html` and `METHODS` in `Code.gs`.
 
 ---
@@ -305,56 +316,30 @@ so bookings show which campaign and ad they came from.
 - [ ] Unverified, so kept off the Help page: the PNP text line and the HPG hotline. Big-bike rules for Skyway / NAIAX (the ride guides avoid them).
 - [ ] Optional: archive the **old** Apps Script deployment (`AKfycbw2zl…`) once nothing uses it (`RNR_SHEET_ENDPOINT` is only a fallback).
 
-### 8b. Client's new requests (14 Dec 2026): planned, NOT built yet
+### 8b. Client's requests (14–18 Dec 2026): BUILT on branch `site-restructure`, not live yet
 
-The plan was explained to the owner, and nothing has been changed yet. Build them on a branch, one batch at a time, with a preview link.
+Built and tested offline (278 tests pass). Waiting for the owner to check the preview and say "go live".
 
-**Batch A: website**
-1. **Gear rental:** split the "Helmets / Jackets" box into **Helmet**, **Riding jacket** and **Gloves**.
-   - Prices per item per day: 1 day ₱500, 2 days ₱450, 3 days ₱400, 4–7 days ₱350 (`RNR_HELMET_RATES` in `bikes.js` and the matching line in `estimate_` in `Code.gs`).
-   - Renting a helmet comes with a **free balaclava** (show "✓ Free balaclava").
-   - Brand-new gear is pre-order and must be paid in advance.
-2. **Security deposit per bike:** show the deposit for the chosen bike on the booking form, the approve page and `pay.html`.
-   - 400–500cc: ₱10,000 (₱5,000 with a PH passport).
-   - 550cc and up: ₱15,000 (₱10,000 with a PH passport).
-   - The engine size comes from `ccNum` in `bikes.js`.
-3. **Fully booked → suggest bikes:** the form already shows "⛔ Not available" (`checkClash` in `assets/booking.js`). Under it, add "You can pick these motorcycles": a list of the bikes that are free on the same dates (from the availability feed), where one tap switches to that bike.
-4. **Contacts (`assets/contacts.js`):** the main WhatsApp / chat number (`RNR_MAIN`) becomes **Shai 0930 159 2731**, which already has every app. Add **WeChat**, which needs a WeChat ID or QR, because WeChat has no "chat by phone number" link.
+**Website**
+- Bigger, easier-to-read booking form text.
+- **Riding gear:** separate Helmet / Riding jacket / Gloves boxes. Per item per day: 1 day ₱500, 2 days ₱450, 3 days ₱400, 4–7 days ₱350, **8+ days ₱300**. Free balaclava with a helmet. Brand-new gear is pre-order and **paid in advance** (added to the reservation). Gloves show "price on request" until the client gives a price.
+- **Security deposit per bike** shown on the form, the quote, `pay.html` and emails (**show only**, never paid online): 400–500cc ₱10,000 (₱5,000 with a PH passport); 550cc+ ₱15,000 (₱10,000).
+- **Fully booked → "✅ You can pick these motorcycles"** chips with the bikes free on the same dates.
+- Chat number (Viber / WhatsApp / Telegram) is now **Shai 0930 159 2731** (`RNR_CHAT` in `contacts.js`). Calls still use `RNR_MAIN`.
+- `pay.html` supports a **balance** link (`bal=`) for Edit charges and Fully paid.
 
-**Batch B: approval, Staff page and Telegram (`Code.gs`)**
+**Script (`Code.gs`)**: new status `IN-USE`, "Who" picker everywhere, cancel/decline reasons, separate Delivery and Pick-up fees, rate-per-day override, Edit charges (only the change is added to or taken off the total, the customer gets a balance link), Fully paid / Release / Returned with deposit tracking, History tab, late-return Telegram alert, printable ID copy, Telegram failures saved in `TELEGRAM_LAST_ERROR`, 60-second availability cache. New Sheet columns are added automatically at the end (old rows untouched).
 
-5. The approve page gets **separate Delivery fee and Pick-up fee** boxes instead of one, both typed by hand (traffic and tolls change the price). Save each in its own Sheet column.
-6. **💲 Edit charges** after approval, on the Staff page: add or change the delivery fee, pick-up fee or rate (e.g. a renter booked delivery only, then later wants pick-up). It recalculates the total, sends the customer an updated pay link for the balance, and alerts Telegram.
-7. **Rate per day override** on the approve page, per booking, pre-filled from `bikes.js`. When it changes, the note records "rate changed from ₱X to ₱Y by [name]".
-8. **"Who":** add a name picker (remembered on the phone) to Approve, Decline, Mark paid and Review IDs. The name is saved in Staff notes and shown in Telegram ("by Shai"). The Staff page's free-text name box becomes the same picker.
-9. **Cancel and Decline reasons:** a dropdown with:
-   - Customer changed plans
-   - Didn't pay within 24 hours
-   - Bike under repair/maintenance
-   - Bad weather
-   - Didn't meet requirements (IDs)
-   - Double booking
-   - **Other** (opens a text box)
-10. **ID upload alert did not reach Telegram:** `handleIds_` does call `alert_`, but `alert_` hides Telegram errors (it uses `muteHttpExceptions`). It probably happened around the bot/group switch. Fix: save the last Telegram error, e.g. in a Script property or the log, then test one upload on a test booking (warn the owner first).
+**To go live (in this order, at a quiet time):**
+1. Back up the Sheet: File → Make a copy.
+2. Merge the branch to `main` (website goes live).
+3. Paste the new `Code.gs`, Save, run `setup`, then **Deploy → Manage deployments → ✏️ → New version**.
+4. Optional: run `newStaffLink` and send the new `/exec` link to Shai, Jessie and Francis.
+5. Run `testTelegram` once.
 
-**Batch C: owner decision needed**
+**Still waiting for the client:** gloves price; WeChat ID or QR (WeChat not added yet).
 
-11. **Apple Pay / Google Pay:** not possible with QR codes or PayPal.me. It needs a payment gateway:
-    - **PayMongo** supports Google Pay; its Apple Pay support is unconfirmed.
-    - **Maya Business** supports Apple Pay, which launched in the Philippines in Aug 2026.
-    - Both need business registration (DTI/BIR) and charge about 2–4% per payment.
-    - Bonus: payments could be marked paid automatically (gateway webhook to Apps Script).
-    - Suggested as a separate, later project.
-
-**Questions still waiting for the client's answer:**
-- Gloves price.
-- Are gear prices per item?
-- What is the price for 8 days or more?
-- Should pre-order gear be paid online?
-- The WeChat ID or QR.
-- The staff names for the picker.
-- Should the security deposit only be **shown**, or also be **payable online**?
-- When did the failed ID upload happen, and did the owner's "🪪 IDs uploaded" email arrive?
+**Batch C (owner decision, not built): Apple Pay / Google Pay** needs a payment gateway (PayMongo or Maya Business; business registration; about 2–4% per payment). Suggested as a separate, later project.
 
 **Legal note given to the owner (not legal advice):**
 - **Never hold a customer's passport.** Under RA 11983 a passport is government property, and only the DFA may confiscate it.

@@ -60,7 +60,11 @@
         <div><div class="k">Bike</div><div class="v" id="sBike">&mdash;</div></div>
         <div><div class="k">Days</div><div class="v" id="sDays">&mdash;</div></div>
       </div>
+      <p class="form-note" id="depNote" style="display:none;margin:0 0 12px"></p>
       <div id="amtChoice">
+        <label class="pay-opt" id="balOpt" style="display:none"><input type="radio" name="amt" value="bal">
+          <span><b>Balance to pay</b><small>Updated total for your booking, minus what you've already paid</small></span>
+          <em id="aBal">&mdash;</em></label>
         <label class="pay-opt"><input type="radio" name="amt" value="res" checked>
           <span><b>Reservation only</b><small>&#8369;1,000 / day per bike &middot; deductible from your total &middot; balance paid at pick-up</small></span>
           <em id="aRes">&mdash;</em></label>
@@ -120,9 +124,9 @@
       <p style="color:var(--bone);margin:0 0 14px">Send us a screenshot of your payment with your reference number. We'll confirm it and send your invoice, then a link to upload your requirements (2 valid IDs incl. driver's license + 1 recent proof of billing).</p>
       <div class="pay-actions">
         <a class="btn fb" id="msgBtn" href="https://m.me/134176836440338" target="_blank" rel="noopener">I've Paid &mdash; Send On Messenger</a>
-        <a class="btn wa" id="waBtn" href="https://wa.me/639949691188" target="_blank" rel="noopener">Send On WhatsApp</a>
+        <a class="btn wa" id="waBtn" href="https://wa.me/639301592731" target="_blank" rel="noopener">Send On WhatsApp</a>
       </div>
-      <p class="form-note">Or send it by Viber / text to 0994 969 1188.</p>
+      <p class="form-note">Or send it by Viber / WhatsApp / text to Shai at 0930 159 2731.</p>
     </div>
 
   </div>
@@ -177,8 +181,8 @@ var METHODS = [
   var q = new URLSearchParams(location.search);
   function num(k){ var n = parseFloat((q.get(k)||'').replace(/[^0-9.]/g,'')); return isFinite(n) && n > 0 ? n : 0; }
   function clean(k, max){ return (q.get(k)||'').replace(/[<>]/g,'').slice(0, max); }
-  var ref = clean('ref', 20), bike = clean('bike', 60), days = num('days'), res = num('res'), full = num('full');
-  if(!res && days) res = days * 1000;
+  var ref = clean('ref', 20), bike = clean('bike', 60), days = num('days'), res = num('res'), full = num('full'), bal = num('bal'), dep = num('dep'), depp = num('depp');
+  if(!res && days && !bal) res = days * 1000;
   function peso(n){ return '₱' + Math.round(n).toLocaleString('en-PH'); }
 
   document.getElementById('sRef').textContent  = ref  || '—';
@@ -186,12 +190,19 @@ var METHODS = [
   document.getElementById('sDays').textContent = days ? String(days) : '—';
   document.getElementById('aRes').textContent  = res  ? peso(res)  : '';
   document.getElementById('aFull').textContent = full ? peso(full) : '';
-  if(!res && !full){ document.getElementById('amtChoice').style.display='none'; document.getElementById('noAmt').style.display='block'; }
+  if(dep){ var dn = document.getElementById('depNote'); dn.innerHTML = '🔒 <b>Security deposit: ' + peso(dep) + '</b>' + (depp ? ' (' + peso(depp) + ' with a valid Philippine passport, local citizens only)' : '') + ' &mdash; paid in person at pick-up, not here. Refunded when you return the bike.'; dn.style.display = 'block'; }
+  if(bal){
+    document.getElementById('aBal').textContent = peso(bal); document.getElementById('balOpt').style.display = '';
+    document.querySelector('input[value="bal"]').checked = true;
+    [].forEach.call(document.querySelectorAll('input[value="res"],input[value="full"]'), function(r){ r.closest('label').style.display = 'none'; });
+  }
+  else if(!res && !full){ document.getElementById('amtChoice').style.display='none'; document.getElementById('noAmt').style.display='block'; }
   else if(!full){ document.querySelector('input[value="full"]').closest('label').style.display='none'; }
 
   var cur = METHODS[0];
   function amount(){
     var pick = (document.querySelector('input[name="amt"]:checked')||{}).value;
+    if (pick === 'bal' && bal) return bal;
     return pick === 'full' && full ? full : res;
   }
   function render(){

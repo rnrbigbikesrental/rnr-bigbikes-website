@@ -550,21 +550,21 @@
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .field{display:flex;flex-direction:column;gap:6px}
 .field.full{grid-column:1/-1}
-.field label{font-family:var(--cond);text-transform:uppercase;letter-spacing:.08em;font-size:.74rem;color:var(--smoke)}
+.field label{font-family:var(--cond);text-transform:uppercase;letter-spacing:.05em;font-size:.92rem;font-weight:600;color:#d9dbe1}
 .field input,.field select,.field textarea{
   background:var(--ink);border:1px solid var(--line);border-radius:8px;color:var(--white);
-  font-family:var(--body);font-size:.95rem;padding:11px 13px;width:100%}
+  font-family:var(--body);font-size:1rem;padding:12px 13px;width:100%}
 .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--cyan-bright);box-shadow:0 0 0 3px rgba(31,217,255,.15)}
 .field textarea{resize:vertical;min-height:90px}
-.field input::placeholder,.field textarea::placeholder{color:#5b6068}
-.form-note{font-family:var(--cond);color:var(--smoke);font-size:.85rem;margin-top:4px}
+.field input::placeholder,.field textarea::placeholder{color:#8a8f99}
+.form-note{font-family:var(--cond);color:#b9bcc4;font-size:.95rem;margin-top:4px;line-height:1.45}
 .form-actions{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 
 /* quote summary box inside booking form */
 .quote-box{margin-top:18px;border:1px dashed var(--steel);border-radius:10px;padding:16px 18px;background:rgba(31,217,255,.04)}
 .quote-box h4{font-family:var(--cond);text-transform:uppercase;letter-spacing:.08em;font-size:.95rem;color:var(--cyan-bright);margin-bottom:10px}
 .quote-box ul{list-style:none;display:grid;gap:7px}
-.quote-box li{display:flex;justify-content:space-between;gap:12px;font-family:var(--cond);font-size:.95rem;border-bottom:1px dotted var(--line);padding-bottom:6px}
+.quote-box li{display:flex;justify-content:space-between;gap:12px;font-family:var(--cond);font-size:1.02rem;border-bottom:1px dotted var(--line);padding-bottom:6px}
 .quote-box li span:last-child{color:var(--smoke)}
 
 /* FB rewards callout */
@@ -710,8 +710,8 @@
 @media(max-width:600px){.ct-grid{grid-template-columns:1fr}}
 
 /* ===== V2 booking form ===== */
-.lbl-note{text-transform:none;letter-spacing:0;color:var(--smoke)}
-.fld-hint{font-size:.82rem;color:var(--smoke);line-height:1.4}
+.lbl-note{text-transform:none;letter-spacing:0;font-weight:400;color:#a9adb6}
+.fld-hint{font-size:.92rem;color:#b9bcc4;line-height:1.45}
 .fld-hint:empty{display:none}
 .fld-err{font-size:.82rem;color:#ff9a85;font-weight:600}
 .fld-err:empty{display:none}
@@ -867,12 +867,13 @@
 /* booking form price estimate */
 .est-box{background:rgba(31,217,255,.06);border:1px solid rgba(31,217,255,.35);border-radius:14px;padding:14px 16px}
 .est-box .est-h{font-family:var(--cond);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan-bright);margin-bottom:8px}
-.est-box .est-row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:.92rem;color:var(--bone)}
-.est-box .est-row small{color:var(--smoke)}
+.est-box .est-row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:1rem;color:var(--bone)}
+.est-box .est-row small{color:#a9adb6}
 .est-box .est-row b{white-space:nowrap}
 .est-box .est-total{border-bottom:0;font-size:1.05rem}
 .est-box .est-total b{color:var(--cyan-bright)}
-.est-box > small{display:block;margin-top:8px;color:var(--smoke);line-height:1.45}
+.est-box > small{display:block;margin-top:8px;color:#b9bcc4;font-size:.92rem;line-height:1.45}
+.est-box .est-sub{border-bottom:0;padding-top:8px;color:#d9dbe1}
 
 /* "Call" pop-up: pick which RNR number to call */
 .rnr-sheet{position:fixed;inset:0;z-index:3000;display:flex;align-items:flex-end;justify-content:center}
@@ -909,3 +910,15 @@ html.rnr-sheet-open{overflow:hidden}
 /* LINE: "number copied" note */
 .rnr-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:3100;max-width:min(92vw,460px);background:#06c755;color:#04230f;font-weight:600;font-size:.9rem;line-height:1.35;padding:12px 16px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:opacity .5s}
 .rnr-toast.out{opacity:0}
+
+/* Riding gear (booking form) */
+.gear-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.gear-row .gear{display:flex;flex-direction:column;gap:6px}
+.gear-row .gear span{font-family:var(--cond);font-size:.98rem;color:var(--bone)}
+.gear-free{color:#7be3a0}
+/* Security deposit + other free bikes (booking form) */
+.dep-note{border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:rgba(255,255,255,.03)}
+.dep-note:empty{display:none}
+.clash-alts{margin-top:12px}
+.clash-alts p{margin:0 0 4px}
+@media(max-width:560px){.gear-row{grid-template-columns:1fr 1fr 1fr;gap:6px}.gear-row .gear span{font-size:.9rem}}

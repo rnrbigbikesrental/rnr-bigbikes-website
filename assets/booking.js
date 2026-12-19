@@ -254,14 +254,45 @@
       (extra ? days + (days > 1 ? " days" : " day") + " + " + extra + (extra > 1 ? " hours" : " hour") + " extension (charged per hour)." : "");
     route();
   }
+  // Bikes that are free for the picked dates (same engine class first) — shown under the "Not available" box
+  function freeBikes(d) {
+    var box = $("bkClashAlts"); if (!box) return;
+    box.innerHTML = "";
+    if (!d) return;
+    var cur = BIKES.filter(function (x) { return x.id === bikeId(); })[0], list = window._rnrAvail || [];
+    var free = BIKES.filter(function (b) {
+      if (b.id === bikeId() || !b.rates || !b.rates.length) return false;
+      var t = RNR_AVAIL.bookedUntil(b); if (t && t > RNR_AVAIL.ph(d[0])) return false;
+      return !RNR_AVAIL.clashes(RNR_AVAIL.forBike(list, b.id, b.brand + " " + b.name), d[0], d[1]).length;
+    });
+    if (cur) free.sort(function (a, b) { return (b.klass === cur.klass) - (a.klass === cur.klass); });
+    if (!free.length) { box.appendChild(document.createTextNode("All other bikes are booked on these dates too — please try other dates or chat with us.")); return; }
+    var p = document.createElement("p"); p.innerHTML = "✅ <b>You can pick these motorcycles</b> &mdash; they're free on your dates. Tap one to switch:";
+    var row = document.createElement("div"); row.className = "bk-alts";
+    free.slice(0, 8).forEach(function (b) {
+      var btn = document.createElement("button"); btn.type = "button"; btn.className = "chip-btn";
+      btn.textContent = b.brand + " " + b.name;
+      btn.onclick = function () { sel.value = b.brand + " " + b.name; refreshRanges(); estimate(); depositNote(); sel.scrollIntoView({ block: "center" }); };
+      row.appendChild(btn);
+    });
+    box.appendChild(p); box.appendChild(row);
+  }
   function checkClash() {   // true = the picked dates overlap a booking of this bike
     var d = dates(), w = $("bkClash"), hits = d && bikeId() ? RNR_AVAIL.clashes(ranges, d[0], d[1]) : [];
     if (hits.length) $("bkClashText").innerHTML = "⛔ <b>Not available:</b> this bike is already booked <b>" +
       hits.map(RNR_AVAIL.rangeText).join("</b> and <b>") + "</b>" + RNR_AVAIL.gapNote() + ". Please change your pick-up / return time or choose another bike &mdash; the request can't be sent with these dates.";
     w.style.display = hits.length ? "block" : "none";
+    freeBikes(hits.length ? d : null);
     return hits.length > 0;
   }
-  sel.addEventListener("change", function () { refreshRanges(); estimate(); });
+  function depositNote() {
+    var b = BIKES.filter(function (x) { return x.id === bikeId(); })[0], dep = rnrDeposit(b), n = $("bkDeposit");
+    if (!n) return;
+    n.innerHTML = dep ? "🔒 <b>Security deposit for this bike: ₱" + dep.std.toLocaleString("en-US") + "</b> (₱" + dep.pp.toLocaleString("en-US") +
+      " with a valid Philippine passport, local citizens only). Paid in person at pick-up and refunded when you return the bike." : "";
+  }
+  sel.addEventListener("change", function () { refreshRanges(); estimate(); depositNote(); });
+  depositNote();
   RNR_AVAIL.load(function (list) { window._rnrAvail = list; refreshRanges(); });
 
   /* ---------- destinations (multi-select, road km from the shop) ---------- */
@@ -345,21 +376,27 @@
   function estimate() {
     var box = $("bkEstimate"); if (!box) return;
     var d = dates(), b = BIKES.filter(function (x) { return x.id === bikeId(); })[0];
-    var e = d && b ? rnrEstimate(b, (RNR_AVAIL.ph(d[1]) - RNR_AVAIL.ph(d[0])) / 36e5, routeKm, $("bkHelmets").value) : null;
+    var e = d && b ? rnrEstimate(b, (RNR_AVAIL.ph(d[1]) - RNR_AVAIL.ph(d[0])) / 36e5, routeKm, $("bkHelmets").value, $("bkJackets").value) : null;
     lastEstimate = e ? e.total : 0;
     if (!e) { box.hidden = true; box.innerHTML = ""; return; }
     var rows = [[e.days + (e.days > 1 ? " days" : " day") + " × " + peso(e.dayRate) + " <small>(" + esc(e.pkg) + ")</small>", e.rental]];
     if (e.extraH) rows.push([e.extraH + (e.extraH > 1 ? " hours" : " hour") + " extension × " + peso(e.hrRate), e.extFee]);
     if (e.kmOver) rows.push(["≈ " + e.kmOver + " km over the allowance × " + peso(e.kmRate), e.kmFee]);
-    if (e.helmets) rows.push([e.helmets + " helmet/jacket × " + peso(e.helmetRate) + "/day × " + e.days, e.helmetFee]);
+    var gearN = e.helmets + e.jackets, gearWhat = [e.helmets ? e.helmets + (e.helmets > 1 ? " helmets" : " helmet") : "", e.jackets ? e.jackets + (e.jackets > 1 ? " jackets" : " jacket") : ""].filter(Boolean).join(" + ");
+    if (gearN) rows.push([gearWhat + " × " + peso(e.gearRate) + "/day × " + e.days + (e.helmets ? " <small>(free balaclava)</small>" : ""), e.gearFee]);
+    var gloves = Math.max(0, Math.round(Number($("bkGloves").value) || 0)), dep = rnrDeposit(b);
+    var resv = e.days * 1000 + e.gearFee;
     box.innerHTML = '<div class="est-h">💰 Estimated Rental Cost</div>' +
       rows.map(function (r) { return '<div class="est-row"><span>' + r[0] + '</span><b>' + peso(r[1]) + '</b></div>'; }).join("") +
       '<div class="est-row est-total"><span>Estimate</span><b>' + peso(e.total) + '</b></div>' +
-      '<small>Plus delivery / pick-up fee if any, and the refundable security deposit. Vouchers are taken off in your quote. ' +
+      (gloves ? '<div class="est-row est-sub"><span>' + gloves + ' pair' + (gloves > 1 ? 's' : '') + ' of gloves</span><b>price on request</b></div>' : '') +
+      '<div class="est-row est-sub"><span>Reservation to pay once we confirm <small>(₱1,000/day' + (gearN ? ' + riding gear, paid in advance' : '') + ')</small></span><b>' + peso(resv) + '</b></div>' +
+      (dep ? '<div class="est-row est-sub"><span>Security deposit at pick-up <small>(refundable · ' + peso(dep.pp) + ' with a PH passport)</small></span><b>' + peso(dep.std) + '</b></div>' : '') +
+      '<small>Plus delivery / pick-up fee if any. Vouchers are taken off in your quote. ' +
       (routeKm ? "Km are estimated from your route." : "Add your destination for a km estimate.") + ' We confirm the final amount before you pay.</small>';
     box.hidden = false;
   }
-  $("bkHelmets").addEventListener("input", estimate);
+  ["bkHelmets", "bkJackets", "bkGloves"].forEach(function (id) { $(id).addEventListener("input", estimate); });
   drawChips();
 
   /* ---------- delivery address: quick find, province → city → barangay → ZIP, map pin ---------- */
@@ -649,7 +686,7 @@
     var data = {
       formType: "booking", name: $("bkName").value.trim(), contact: phoneValue(), email: $("bkEmail").value.trim(), social: $("bkSocialType").value + ": " + $("bkSocial").value.trim(),
       bike: sel.value, bikeId: bikeId(), pickup: $("bkPick").value, ret: $("bkReturn").value, days: $("bkDays").value,
-      destination: dests.join(" + "), routeKm: routeKm, helmets: $("bkHelmets").value, delivery: $("bkDelivery").value,
+      destination: dests.join(" + "), routeKm: routeKm, helmets: $("bkHelmets").value, jackets: $("bkJackets").value, gloves: $("bkGloves").value, delivery: $("bkDelivery").value,
       address: deliver ? fullAddress() : smartCaps($("bkAddress").value), pin: deliver ? pin : "", voucher: code, notes: $("bkNotes").value.trim(),
       website: $("bkWebsite") ? $("bkWebsite").value : "", src: window.RNR_adSource ? RNR_adSource() : ""
     };
@@ -676,7 +713,7 @@
       value: lastEstimate || 0, currency: "PHP" });
     $("bkRef").textContent = ref ? "Your reference: " + ref + "." : "";
     var box = $("bkResult"); box.style.display = "block"; box.scrollIntoView({ block: "center" });
-    ["bkName", "bkPhone", "bkEmail", "bkSocial", "bkDays", "bkDestOther", "bkHelmets", "bkAddress", "bkStreet", "bkZip", "bkLandmark", "bkArea", "bkMapQ", "bkNotes", "bkVoucher"].forEach(function (id) { var e = $(id); if (e) e.value = ""; });
+    ["bkName", "bkPhone", "bkEmail", "bkSocial", "bkDays", "bkDestOther", "bkHelmets", "bkJackets", "bkGloves", "bkAddress", "bkStreet", "bkZip", "bkLandmark", "bkArea", "bkMapQ", "bkNotes", "bkVoucher"].forEach(function (id) { var e = $(id); if (e) e.value = ""; });
     if (fpPick) fpPick.clear(); if (fpRet) fpRet.clear();
     chosen = []; drawChips(); route(); $("bkSocialType").selectedIndex = 0; $("bkVoucherMsg").textContent = ""; $("bkEmailHint").innerHTML = ""; $("bkDaysNote").textContent = "";
   }
@@ -692,7 +729,7 @@
     free.slice(0, 6).forEach(function (b) {
       var btn = document.createElement("button"); btn.type = "button"; btn.className = "chip-btn";
       btn.textContent = b.brand + " " + b.name;
-      btn.onclick = function () { sel.value = b.brand + " " + b.name; refreshRanges(); estimate(); $("bkBusy").style.display = "none"; sel.scrollIntoView({ block: "center" }); };
+      btn.onclick = function () { sel.value = b.brand + " " + b.name; refreshRanges(); estimate(); depositNote(); $("bkBusy").style.display = "none"; sel.scrollIntoView({ block: "center" }); };
       alts.appendChild(btn);
     });
     if (!free.length) alts.textContent = "All bikes are booked on those dates — try other dates or chat with us.";

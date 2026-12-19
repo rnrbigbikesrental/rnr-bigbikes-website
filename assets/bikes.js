@@ -181,9 +181,16 @@ function rnrBookedNote(b) {
 /* Price estimate. hours = rental length; routeKm = round-trip estimate (0 if unknown).
    Each full 24 hours = 1 day (minimum 1 day); leftover hours are charged per extra hour.
    Picks the km package that's cheapest for the route. Mirrors estimate_() in the booking script. */
-var RNR_HELMET_RATES = [500, 450, 400, 350];   // ₱ per item per day for 1, 2, 3, 4+ days (helmets & riding jackets)
+/* Riding gear (helmet or riding jacket), ₱ per item per day — keep in step with gearRate_() in the booking script.
+   1 day 500 · 2 days 450 · 3 days 400 · 4–7 days 350 · 8+ days 300. Gloves: price on request (not in the estimate). */
+function rnrGearRate(days) { return days >= 8 ? 300 : days >= 4 ? 350 : [500, 450, 400][Math.max(1, days) - 1]; }
+/* Security deposit by engine size (paid at pick-up, refunded on return). pp = with a valid PH passport (local citizens). */
+function rnrDeposit(b) {
+  if (!b || !b.ccNum) return null;
+  return b.ccNum >= 550 ? { std: 15000, pp: 10000 } : { std: 10000, pp: 5000 };
+}
 function rnrNum(x) { return Number(String(x || "").replace(/[^0-9.]/g, "")) || 0; }
-function rnrEstimate(b, hours, routeKm, helmets) {
+function rnrEstimate(b, hours, routeKm, helmets, jackets) {
   if (!b || !b.rates || !b.rates.length || !(hours > 0)) return null;
   var days = Math.max(1, Math.floor(hours / 24)), extraH = hours < 24 ? 0 : Math.ceil(hours - days * 24 - 1e-9);
   var ext = b.ext || { km: 0, hr: 0 }, km = Math.max(0, Math.round(Number(routeKm) || 0)), best = null;
@@ -193,13 +200,13 @@ function rnrEstimate(b, hours, routeKm, helmets) {
     var cost = price * days + over * ext.km;
     if (!best || cost < best.cost || (cost === best.cost && price < best.price)) best = { label: r.label, price: price, over: over, cost: cost };
   });
-  var h = Math.max(0, Math.round(Number(helmets) || 0));
-  var hRate = RNR_HELMET_RATES[Math.min(days, 4) - 1], helmetFee = h * hRate * days;
+  var h = Math.max(0, Math.round(Number(helmets) || 0)), j = Math.max(0, Math.round(Number(jackets) || 0));
+  var gRate = rnrGearRate(days), gearFee = (h + j) * gRate * days;
   var extFee = extraH * ext.hr, kmFee = best.over * ext.km;
   return { days: days, extraH: extraH, pkg: best.label, dayRate: best.price, rental: best.price * days,
            kmOver: best.over, kmRate: ext.km, kmFee: kmFee, hrRate: ext.hr, extFee: extFee,
-           helmets: h, helmetRate: hRate, helmetFee: helmetFee,
-           total: best.price * days + kmFee + extFee + helmetFee };
+           helmets: h, jackets: j, gearRate: gRate, gearFee: gearFee,
+           total: best.price * days + kmFee + extFee + gearFee };
 }
 
 if (typeof module !== "undefined") { module.exports = BIKES; }

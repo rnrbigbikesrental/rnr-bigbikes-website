@@ -24,8 +24,11 @@ var RNR_CONTACTS = [
 // Other lines (call / text only) — shown on the Contact page.
 var RNR_OTHER_LINES = [];   // add numbers here, e.g. ["09xxxxxxxxx"]
 
-// Number used for "chat with us" buttons (payment questions, ID upload help, etc.)
+// Main call number (the ☎ pop-up opens for taps on this number)
 var RNR_MAIN = "09949691188";
+
+// Number used for "chat with us" buttons (WhatsApp, Viber… for payment questions, ID upload help, etc.) — SHAI
+var RNR_CHAT = "09301592731";
 
 /* ---------------- no need to edit below ---------------- */
 (function () {
@@ -87,7 +90,7 @@ var RNR_MAIN = "09949691188";
 
   // Row of chat buttons for one number + Messenger
   function renderChat(el) {
-    var c = contactFor(el.getAttribute("data-num") || RNR_MAIN);
+    var c = contactFor(el.getAttribute("data-num") || RNR_CHAT);
     var text = el.getAttribute("data-text") || "";
     var want = (el.getAttribute("data-apps") || "messenger,whatsapp,viber,telegram,line,sms").split(",");
     el.innerHTML = '<div class="app-row">' + want.map(function (a) {
@@ -199,7 +202,7 @@ var RNR_MAIN = "09949691188";
   }
 
   window.RNR_chatLinks = function (text) { // used by pages that build links in script (e.g. Pay page)
-    var c = contactFor(RNR_MAIN);
+    var c = contactFor(RNR_CHAT);
     return { messenger: RNR_MSGR + (text ? "?text=" + encodeURIComponent(text) : ""), whatsapp: "https://wa.me/" + intl(c.num) + (text ? "?text=" + encodeURIComponent(text) : "") };
   };
 
